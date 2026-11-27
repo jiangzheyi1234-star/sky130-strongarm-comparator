@@ -1,0 +1,36 @@
+[
+  {
+    "run": "pvt-tt-4-p",
+    "native_delay_ps": 234.3959,
+    "python_delay_ps": 234.39590334029705,
+    "delay_delta_ps": -3.3402970416318567e-06,
+    "native_energy_fj": 148.0723,
+    "python_energy_fj": 148.3343807022462,
+    "energy_delta_fj": -0.2620807022461804,
+    "extraction_window_ns": [
+      25.05,
+      45.05
+    ],
+    "ngspice_deck": "tt-p-native.sp",
+    "ngspice_log": "tt-p-native.log",
+    "native_trapezoid_fj": 148.33450000000002,
+    "trapezoid_delta_fj": 0.00011929775382668595
+  },
+  {
+    "run": "pvt-tt-4-n",
+    "native_delay_ps": 234.3959,
+    "python_delay_ps": 234.39590334030697,
+    "delay_delta_ps": -3.340306960808448e-06,
+    "native_energy_fj": 148.08839999999998,
+    "python_energy_fj": 148.33438070245595,
+    "energy_delta_fj": -0.2459807024559666,
+    "extraction_window_ns": [
+      25.05,
+      45.05
+    ],
+    "ngspice_deck": "tt-n-native.sp",
+    "ngspice_log": "tt-n-native.log",
+    "native_trapezoid_fj": 148.33450000000002,
+    "trapezoid_delta_fj": 0.00011929754407447035
+  }
+]

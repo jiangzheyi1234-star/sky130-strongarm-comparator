@@ -1,0 +1,9 @@
+/.tools/
+/results/
+/.venv/
+/.private/
+/career/
+/resume/
+__pycache__/
+*.pyc
+*.docx

@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "ngspice": {
+    "version": "47",
+    "platform": "Windows x86-64 console",
+    "archive": "ngspice-47_64.7z",
+    "source": "https://sourceforge.net/projects/ngspice/files/ng-spice-rework/47/ngspice-47_64.7z/download",
+    "download": "https://downloads.sourceforge.net/project/ngspice/ng-spice-rework/47/ngspice-47_64.7z?full=1",
+    "bytes": 13814879,
+    "sha256": "59225971bd68cdd1199443649aa4615a9e6d684933f205ab49006a3942518f5a",
+    "executable": "Spice64/bin/ngspice_con.exe",
+    "executable_sha256": "22d5cae2bd32b2e39157a8d27bf457122f68285b72a9ebefdf41551b628233ab",
+    "license_file": "Spice64/docs/COPYING"
+  },
+  "sky130": {
+    "variant": "SkyWater SKY130A",
+    "open_pdks_revision": "b344c97eacc2aaf8e14ae7e43e2e9dc0871de2c0",
+    "official_release": "https://github.com/fossi-foundation/ciel-releases/releases/tag/sky130-b344c97eacc2aaf8e14ae7e43e2e9dc0871de2c0",
+    "official_parts_sha256": {
+      "common.tar.zst": "2cfc3ed0b6deceb357e26b1d49643c2585162593d5758a1f602f21d7e2490413",
+      "sky130_fd_pr.tar.zst": "df669c8a4681ef0c8a25e5a69041a8daadf8111e8fb740e5051b9cfb105939d7"
+    },
+    "byte_matched_official_model_files": {
+      "libs.tech/ngspice": 181,
+      "libs.ref/sky130_fd_pr/spice": 675
+    },
+    "mirror_revision": "84a539fb024ab87ad9b46c9008c0deb298e250c0",
+    "source": "https://github.com/chrisklaus83188/sky130-ngspice-models/tree/84a539fb024ab87ad9b46c9008c0deb298e250c0",
+    "archive": "sky130-ngspice-models-84a539f.tar.gz",
+    "download": "https://codeload.github.com/chrisklaus83188/sky130-ngspice-models/tar.gz/84a539fb024ab87ad9b46c9008c0deb298e250c0",
+    "bytes": 6272042,
+    "sha256": "13a517a4b72cbc58e949a24eebcbcf3f28a146188325f9c9acaaaaab0ced69e2",
+    "directory": "sky130-ngspice-models-84a539fb024ab87ad9b46c9008c0deb298e250c0",
+    "license": "Apache-2.0",
+    "full_selector": "libs.tech/ngspice/sky130.lib.spice",
+    "full_selector_sha256": "17c208a699228f5acb87bf59c09c22a4c4d3937b6766b4957737d34e8e075f64",
+    "comparator_selector": "sky130-comparator.lib.spice",
+    "comparator_selector_sha256": "2756a8328da0defaa1c7906e2c1f3c619a0c55ebf2f17ea4d4b125182ef0384e",
+    "devices": ["sky130_fd_pr__nfet_01v8", "sky130_fd_pr__pfet_01v8"],
+    "sections": ["tt", "ss", "ff", "sf", "fs", "tt_mm"],
+    "mismatch_section": "tt_mm",
+    "mismatch_parameter": "mc_mm_switch",
+    "global_process_parameter": "mc_pr_switch"
+  }
+}
