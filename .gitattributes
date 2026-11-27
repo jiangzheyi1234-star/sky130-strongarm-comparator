@@ -1,4 +1,5 @@
 * text=auto eol=lf
 docs/evidence/** -text -diff linguist-generated=true
 docs/physical-evidence/** -text -diff linguist-generated=true
+docs/post-layout/** -text -diff linguist-generated=true
 *.gds binary

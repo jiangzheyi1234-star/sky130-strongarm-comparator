@@ -120,6 +120,12 @@ h3 {
 .block>.muted {
   margin-bottom:10px;
 }
+.validation-section {
+  margin-top:20px;
+}
+.validation-section .evidence-links {
+  margin-top:4px;
+}
 p:last-child {
   margin-bottom:0;
 }
@@ -768,6 +774,203 @@ def monte_carlo_section(record: dict, config: dict, source: Path, output: Path) 
             f'<details><summary>样本及 Seed</summary>{table(headers, rows, "Monte Carlo 各样本测量")}</details></section>')
 
 
+def direct_decision(row: dict) -> str:
+    problem = {"WRONG_DECISION": "误判", "UNRESOLVED": "未建立摆幅", "RESET_FAIL": "预充失败"}
+    if row["outcome"] in problem:
+        return f'<span class="fail">{problem[row["outcome"]]}</span>'
+    return '<span class="pass">正确</span>'
+
+
+def validation_value(value: float | None, digits: int = 2) -> str:
+    return f"{value:.{digits}f}" if value is not None else "—"
+
+
+def validation_trace_links(run: dict, source: Path, output: Path) -> str:
+    return links(run, source, output, (("log_url", "日志"), ("deck_url", "激励"), ("trace_url", "波形 .gz")))
+
+
+def validation_class(records: list[dict]) -> str:
+    if any(not (row["rails_ok"] and row["reset_ok"]) for row in records):
+        return "decision-failure"
+    if any(row["outcome"] != "PASS" for row in records):
+        return "budget-failure"
+    return "pass-case"
+
+
+def validation_filter(identifier: str, label: str, rows: list, headers: list[str]) -> str:
+    classes = {cls for cls, _ in rows}
+    selected = "decision-failure" if "decision-failure" in classes else "budget-failure" if "budget-failure" in classes else "all"
+    options = (("all", "全部"), ("decision-failure", "误判、未决或预充失败"), ("budget-failure", "判决正确但指标超限"))
+    choices = "".join(f'<option value="{key}"{" selected" if key == selected else ""}>{name}</option>' for key, name in options)
+    return (f'<label class="wave-select" hidden>筛选后仿结果 <select data-validation-filter aria-controls="{identifier}">'
+            f'{choices}</select><span role="status"></span></label><div id="{identifier}">{table(headers, rows, label)}</div>')
+
+
+def final_pvt_section(matrix: dict, source: Path, output: Path) -> str:
+    summary = matrix["summary"]
+    stages = (("historical", "历史原理图"), ("pre", "最终尺寸原理图"), ("post", "最终 RC 后仿"))
+    overview_rows = []
+    for key, name in stages:
+        stats = summary[key]
+        overview_rows.append(("", [cell(name), cell(f'{stats["correct"]}/{stats["total"]}'), cell(str(stats["wrong"])),
+                                  cell(str(stats["unresolved"])), cell(str(stats["reset_fail"])), cell(str(stats["delay_over"])), cell(str(stats["energy_over"])),
+                                  cell(f'{stats["pass"]}/{stats["total"]}'), cell(validation_value(stats["max_delay_ps"])),
+                                  cell(validation_value(stats["max_energy_fj"]))]))
+    overview = table(["阶段", "判决正确", "误判", "未决", "预充失败", "延迟超限", "能量超限", "全部指标通过", "最慢有效延迟 (ps)", "最高能量 (fJ)"],
+                     overview_rows, "PVT 前后仿真汇总")
+    rows = []
+    for point in matrix["comparisons"]:
+        old, pre, post = (point[key] for key, _ in stages)
+        scope = f'{point["corner"].upper()} · {point["vdd_v"]:g} V · {point["temp_c"]:g} °C · {point["dvin_mv"]:+g} mV'
+        values = [cell(" / ".join(validation_value(row[key]) for row in (old, pre, post))) for key in ("delay_ps", "energy_fj")]
+        logs = "".join(f'<div class="evidence-links"><span>{label}</span>{validation_trace_links(row, source, output)}</div>'
+                       for label, row in (("前仿", pre), ("后仿", post)))
+        rows.append((validation_class([post]), [cell(esc(scope)), *values, cell(direct_decision(post)),
+                                                cell(result(post["outcome"])), cell(logs)]))
+    headers = ["工况", "延迟 (ps) · 历史 / 前仿 / 后仿", "能量 (fJ) · 历史 / 前仿 / 后仿", "后仿判决", "后仿结果", "原始证据"]
+    details = validation_filter("post-pvt-cases", "54 个 PVT 工况及证据", rows, headers)
+    return ('<h3>PVT · 54 组</h3>' + overview + '<details><summary>逐工况看延迟、能量及波形</summary>' + details + '</details>')
+
+
+def compared_offset_histogram(samples: list[dict]) -> str:
+    cohorts = [[sample[stage]["offset_mv"] for sample in samples if sample[stage]["offset_mv"] is not None]
+               for stage in ("pre", "post")]
+    values = [value for cohort in cohorts for value in cohort]
+    if not values:
+        return ""
+    extent = max(15, math.ceil(max(abs(value) for value in values) / 5) * 5)
+    bins = min(24, int(2 * extent / 5))
+    step = 2 * extent / bins
+    histograms = [[sum(min(bins - 1, int((value + extent) / step)) == index for value in cohort)
+                   for index in range(bins)] for cohort in cohorts]
+    peak = max(max(counts) for counts in histograms)
+    left, right, bottom = 52, 812, 150
+    x = lambda value: left + (value + extent) * (right - left) / (2 * extent)
+    y = lambda count: bottom - count * (bottom - 14) / peak
+    marks = []
+    for count in sorted({0, peak // 2, peak}):
+        py = y(count)
+        marks.append(f'<path d="M{left} {py:.2f} H{right}" stroke="#dbe6e8"/><text x="{left-7}" y="{py+4:.2f}" text-anchor="end">{count}</text>')
+    colors = ("#647d92", "#0c7869")
+    for series, counts in enumerate(histograms):
+        bar_width = (right - left) / bins / 2
+        for index, count in enumerate(counts):
+            px = x(-extent + index * step) + series * bar_width
+            marks.append(f'<rect x="{px+1:.2f}" y="{y(count):.2f}" width="{bar_width-2:.2f}" height="{bottom-y(count):.2f}" fill="{colors[series]}"/>')
+    for value in sorted({-extent, -10, 0, 10, extent}):
+        px = x(value)
+        if abs(value) == 10:
+            marks.append(f'<path d="M{px:.2f} 12 V{bottom}" stroke="#982938" stroke-dasharray="4 3"/>')
+        marks.append(f'<text x="{px:.2f}" y="169" text-anchor="middle">{value:g}</text>')
+    return ('<figure class="figure"><figcaption>同尺寸前仿与后仿的输入等效失调</figcaption>'
+            '<div class="plot-wrap" tabindex="0" role="region" aria-label="失调直方图">'
+            '<svg class="plot" viewBox="0 0 850 198" role="img" aria-label="同尺寸前仿和后仿的失调分布，虚线为正负 10 mV">'
+            + "".join(marks) + '<text x="425" y="190" text-anchor="middle">输入等效失调 (mV)</text></svg></div>'
+            '<div class="chart-key"><span><i style="--color:#647d92"></i>最终尺寸原理图</span>'
+            '<span><i style="--color:#0c7869"></i>最终 RC 后仿</span></div></figure>')
+
+
+def mismatch_waveform(example: dict | None) -> str:
+    if not example:
+        return ""
+    title = f'Seed {example["seed"]} · {example["dvin_mv"]:+g} mV · 后仿误判'
+    stages = (("pre", "#647d92", "最终尺寸原理图"), ("post", "#982938", "最终 RC 后仿"))
+    low, high = -0.20, 7.85
+    limit = max(1.8, *(abs(value) for key, _, _ in stages for _, value in example[key]["samples"]))
+    x = lambda time: 54 + (time - low) * 748 / (high - low)
+    y = lambda value: 80 - value * 62 / limit
+    marks, legend = [], []
+    for value in (-1.8, 0, 1.8):
+        py = y(value)
+        marks.append(f'<path d="M54 {py:.2f} H802" stroke="#dbe6e8"/><text x="47" y="{py+4:.2f}" text-anchor="end">{value:g}</text>')
+    for time in (0, 2, 4, 6, 7.8):
+        px = x(time)
+        marks.append(f'<text x="{px:.2f}" y="162" text-anchor="middle">{time:g}</text>')
+    marks.append(f'<path d="M{x(7.8):.2f} 14 V146" stroke="#536779" stroke-dasharray="4 3"><title>判决采样点</title></path>')
+    for key, color, label in stages:
+        times, values = zip(*example[key]["samples"])
+        points = " ".join(f"{x(time):.2f},{y(value):.2f}" for time, value in plot_samples(times, values))
+        marks.append(f'<polyline class="trace" stroke="{color}" stroke-width="2" points="{points}"/>')
+        legend.append(f'<span><i style="--color:{color}"></i>{label} · {direct_decision(example[key])}</span>')
+    return (f'<figure class="figure"><figcaption>{esc(title)}</figcaption><div class="plot-wrap" tabindex="0" role="region" aria-label="判决差分波形">'
+            f'<svg class="plot" viewBox="0 0 850 188" role="img" aria-label="{esc(title)} 的前后仿波形">'
+            f'{"".join(marks)}<text x="15" y="14">V</text><text x="425" y="182" text-anchor="middle">相对 CLK 50% 的时间 (ns)</text></svg></div>'
+            f'<div class="chart-key">{"".join(legend)}</div>'
+            '<p class="muted">纵轴按预期判决方向归一符号。差分为负表示实际输出方向相反，虚线标出判决采样时刻。</p></figure>')
+
+
+def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
+    summary = mc["summary"]
+    offsets = (("历史原理图", summary["historical"]), ("最终尺寸原理图", summary["pre"]["offset"]),
+               ("最终 RC 后仿", summary["post"]["offset"]))
+    summary_rows = [("", [cell(label), cell(str(stats["count"])),
+                          *(cell(validation_value(stats[key])) for key in ("mean_mv", "stdev_mv", "min_mv", "max_mv"))])
+                    for label, stats in offsets]
+    measurements = []
+    for sample in mc["samples"]:
+        pre, post = sample["pre"], sample["post"]
+        checks = []
+        stages = [("前仿", pre), ("后仿", post)]
+        if "historical_direct" in sample:
+            stages.insert(0, ("历史", sample["historical_direct"]))
+        for name, stage in stages:
+            for key in ("negative", "positive"):
+                run = stage[key]
+                checks.append(("", [cell(f'{name} {run["dvin_mv"]:+g} mV'), cell(direct_decision(run)), cell(result(run["outcome"])),
+                                    cell(validation_value(run["delay_ps"])), cell(validation_value(run["energy_fj"])),
+                                    cell(f'<div class="evidence-links">{validation_trace_links(run, source, output)}</div>')]))
+        bracket_links = "".join(artifact_link(label, post[key]["trace_url"], source, output)
+                                for label, key in (("后仿阈值下界波形", "lower_witness"), ("后仿阈值上界波形", "upper_witness"))
+                                if post.get(key))
+        link_group = (f'<details><summary>测量与证据</summary>{table(["测试", "判决", "结果", "延迟 (ps)", "能量 (fJ)", "原始证据"], checks, "固定输入复核")}'
+                      f'<div class="evidence-links">{bracket_links}</div></details>')
+        values = [sample["historical_offset_mv"], pre["offset_mv"], post["offset_mv"]]
+        measurements.append((validation_class([post["negative"], post["positive"]]), [cell(str(sample["seed"]), cls="test-id"),
+                             *(cell(validation_value(value)) for value in values), cell(direct_decision(post["negative"])),
+                             cell(direct_decision(post["positive"])), cell(link_group)]))
+    columns = ["Seed", "历史失调 (mV)", "前仿失调 (mV)", "后仿失调 (mV)", "后仿 −10 mV", "后仿 +10 mV", "证据"]
+    checkers = validation_filter("post-mc-seeds", "固定 Seed 与正负输入判决", measurements, columns)
+    before, after = summary["pre"], summary["post"]
+    historic = summary.get("historical_direct")
+    initial = f'历史原理图 {historic["both_correct"]}/32，' if historic else ""
+    description = (f'<p class="muted">在 TT、1.80 V、27 °C 下逐个实测两种极性。双极性均正确的 seed 比例为 '
+                   f'{initial}最终尺寸原理图 {before["both_correct"]}/32，RC 后仿 {after["both_correct"]}/32。'
+                   f'后仿 −10 mV 正确 {after["negative_correct"]}/32，'
+                   f'+10 mV 正确 {after["positive_correct"]}/32。</p>')
+    stages = [("最终尺寸原理图", before), ("最终 RC 后仿", after)]
+    if "historical_direct" in summary:
+        stages.insert(0, ("历史原理图复测", summary["historical_direct"]))
+    run_rows = [("", [cell(label), cell(f'{stats["correct"]}/64'), cell(str(stats["wrong"])), cell(str(stats["unresolved"])),
+                       cell(str(stats["reset_fail"])), cell(f'{stats["pass"]}/64'), cell(validation_value(stats["max_delay_ps"])),
+                       cell(validation_value(stats["max_energy_fj"]))])
+                for label, stats in stages]
+    run_table = table(["阶段", "判决正确", "误判", "未决", "预充失败", "全部指标通过", "最慢有效延迟 (ps)", "最高能量 (fJ)"],
+                      run_rows, "正负 10 mV 实测汇总")
+    return ('<h3>Monte Carlo · 32 个固定 Seed</h3>' + description
+            + run_table
+            + table(["阶段", "有界样本", "均值 (mV)", "样本标准差 (mV)", "最小值 (mV)", "最大值 (mV)"], summary_rows, "失调统计")
+            + compared_offset_histogram(mc["samples"]) + mismatch_waveform(mc.get("example"))
+            + '<details open><summary>逐 Seed 核对 ±10 mV</summary>' + checkers + '</details>')
+
+
+def final_characterization(data: dict, source: Path, output: Path) -> str:
+    pvt, mc = data["pvt"], data["mismatch"]
+    post_pvt, post_mc = pvt["summary"]["post"], mc["summary"]["post"]
+    cards = (metric("PVT 后仿判决正确", f'{post_pvt["correct"]}/54'),
+             metric("PVT 后仿全部指标通过", f'{post_pvt["pass"]}/54'),
+             metric("失配后仿实测误判", f'{post_mc["wrong"]}/64'),
+             metric("失配后仿失调标准差", validation_value(post_mc["offset"]["stdev_mv"]), "mV"))
+    return ('<section class="block method" id="post-layout"><h2>最终版 PVT 与器件失配</h2>'
+            f'<p class="muted">每批同尺寸原理图与最终 RC 网表共用激励和模型。PVT 使用 {esc(pvt["provenance"]["ngspice_version"])}，'
+            f'随机失配使用 {esc(mc["provenance"]["ngspice_version"])}。用同尺寸前后仿比较寄生影响，历史原理图提供早期选型基线。'
+            '完整指标包含正确判决、1.2 ns 延迟和 250 fJ 核心能量门限。失配结果是 32 个固定样本的观测。</p>'
+            f'<dl class="metrics">{"".join(cards)}</dl><div class="evidence-links">'
+            f'{artifact_link("测量与失调 JSON", source.name, source, output)}{artifact_link("证据 SHA-256", "SHA256SUMS", source, output)}'
+            f'{artifact_link("器件抽样绑定核对", mc["binding_url"], source, output)}</div>'
+            f'<div class="validation-section">{final_pvt_section(pvt, source, output)}</div>'
+            f'<div class="validation-section">{final_mismatch_section(mc, source, output)}</div></section>')
+
+
 AXIS_LABELS = {"common_mode": "输入共模", "input_delta": "差分输入", "load": "输出负载"}
 
 
@@ -1044,7 +1247,7 @@ def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dic
 
 def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path] | None = None,
            baseline: tuple[dict, Path] | None = None, analysis: tuple[dict, Path] | None = None,
-           focus: str | None = None) -> None:
+           focus: str | None = None, validation: tuple[dict, Path] | None = None) -> None:
     if source.resolve() == output.resolve():
         raise ValueError("The report HTML must be written to a different path from the source JSON")
     project = data["project"]
@@ -1054,11 +1257,12 @@ def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path
         ("summary", "摘要", overview(data.get("summary", {}), data.get("config", {}))),
         ("schematic", "电路", schematic_section(data.get("artifacts", []), data.get("summary", {}), source, output)),
         ("physical", "版图与后仿真", physical_section(*physical, output, baseline, analysis, focus) if physical else ""),
+        ("post-layout", "后仿 PVT / 失配", final_characterization(*validation, output) if validation else ""),
         ("waves", "波形", waveform_section(data.get("waveforms", []), source, output)),
-        ("pvt", "PVT", pvt_section(data.get("pvt", []), data.get("config", {}), data.get("headroom", []), source, output)),
+        ("pvt", "前仿 PVT" if validation else "PVT", pvt_section(data.get("pvt", []), data.get("config", {}), data.get("headroom", []), source, output)),
         ("sizing", "尺寸", sizing_section(data.get("sizing", []))),
         ("offset", "阈值", offset_section(data.get("offset", []), source, output)),
-        ("monte-carlo", "失配", monte_carlo_section(data.get("monte_carlo", {}), data.get("config", {}), source, output)),
+        ("monte-carlo", "前仿失配" if validation else "失配", monte_carlo_section(data.get("monte_carlo", {}), data.get("config", {}), source, output)),
         ("sensitivity", "工况", sensitivity_section(data.get("sensitivity", []), source, output)),
         ("methods", "证据", methods(data, source, output)),
     ]
@@ -1087,6 +1291,19 @@ def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path
       waveChoice.closest("label").hidden = false;
       showWave();
     }}
+    for (const choice of document.querySelectorAll("[data-validation-filter]")) {{
+      const group = document.getElementById(choice.getAttribute("aria-controls"));
+      const rows = Array.from(group.querySelector("table").tBodies[0].rows);
+      const label = choice.closest("label");
+      function filterRows() {{
+        for (const row of rows) row.hidden = choice.value !== "all" && !row.classList.contains(choice.value);
+        const visible = rows.filter(row => !row.hidden).length;
+        label.querySelector("[role=status]").textContent = `${{visible}} / ${{rows.length}} 条`;
+      }}
+      choice.addEventListener("change", filterRows);
+      label.hidden = false;
+      filterRows();
+    }}
   </script>
 </body>
 </html>
@@ -1103,6 +1320,7 @@ def main() -> None:
     parser.add_argument("--physical-baseline", type=Path, help="initial layout post-simulation results JSON")
     parser.add_argument("--energy-breakdown", type=Path, help="paired extracted energy by clock phase")
     parser.add_argument("--focus", choices=("ss-n", "ff-n"), help="initial physical waveform and comparison focus")
+    parser.add_argument("--validation", type=Path, help="published post-layout PVT and mismatch comparison")
     args = parser.parse_args()
     source = args.data.resolve()
     output = args.out.resolve() if args.out else source.with_name("report.html")
@@ -1110,7 +1328,8 @@ def main() -> None:
     physical = (json.loads(args.physical.read_text(encoding="utf-8-sig")), args.physical.resolve()) if args.physical else None
     baseline = (json.loads(args.physical_baseline.read_text(encoding="utf-8-sig")), args.physical_baseline.resolve()) if args.physical_baseline else None
     analysis = (json.loads(args.energy_breakdown.read_text(encoding="utf-8-sig")), args.energy_breakdown.resolve()) if args.energy_breakdown else None
-    render(data, source, output, physical=physical, baseline=baseline, analysis=analysis, focus=args.focus)
+    validation = (json.loads(args.validation.read_bytes()), args.validation.resolve()) if args.validation else None
+    render(data, source, output, physical=physical, baseline=baseline, analysis=analysis, focus=args.focus, validation=validation)
     print(output)
 
 

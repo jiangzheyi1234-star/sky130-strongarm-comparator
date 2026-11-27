@@ -1,0 +1,111 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: sky130 strongarm characterization binding-3401-pre--10
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+No. of Data Rows : 1
+PROBE_xinp
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xinp:sky130_fd_p
+
+       vth0              0.526436
+       toxe           4.16708e-09
+       voff              0.104391
+         u0              0.163527
+
+PROBE_xinn
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xinn:sky130_fd_p
+
+       vth0              0.524659
+       toxe           4.10754e-09
+       voff              0.101871
+         u0              0.163527
+
+PROBE_xtail
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xtail:sky130_fd_
+
+       vth0               1.17219
+       toxe           4.09618e-09
+       voff             -0.118138
+         u0             0.0516079
+
+PROBE_xnl
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xnl:sky130_fd_pr
+
+       vth0             0.0416435
+       toxe           4.16337e-09
+       voff             -0.201543
+         u0             0.0287961
+
+PROBE_xnr
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xnr:sky130_fd_pr
+
+       vth0             0.0224404
+       toxe           4.22499e-09
+       voff             -0.199743
+         u0             0.0287961
+
+PROBE_xpl
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xpl:sky130_fd_pr
+
+       vth0             -0.785833
+       toxe           4.14066e-09
+       voff             -0.249049
+         u0            0.00855601
+
+PROBE_xpr
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xpr:sky130_fd_pr
+
+       vth0             -0.759071
+       toxe           4.24565e-09
+       voff             -0.249049
+         u0            0.00855601
+
+PROBE_xrip
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xrip:sky130_fd_p
+
+       vth0              -0.79023
+       toxe           4.06355e-09
+       voff             -0.249049
+         u0            0.00855601
+
+PROBE_xrin
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xrin:sky130_fd_p
+
+       vth0             -0.742403
+       toxe           4.16984e-09
+       voff             -0.249049
+         u0            0.00855601
+
+PROBE_xrop
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xrop:sky130_fd_p
+
+       vth0             -0.793624
+       toxe           4.30875e-09
+       voff             -0.249049
+         u0            0.00855601
+
+PROBE_xron
+ BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
+      model xcmp.xron:sky130_fd_p
+
+       vth0             -0.761527
+       toxe           4.37218e-09
+       voff             -0.249049
+         u0            0.00855601
+
+ngspice-47 done
