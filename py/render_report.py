@@ -543,7 +543,7 @@ def waveform_section(waves: list[dict], source: Path, output: Path) -> str:
             f'<figure class="figure" id="wave-{i}" data-wave><figcaption>{esc(wave["title"])}</figcaption>'
             f'{waveform(wave, source, output)}</figure>' for i, wave in enumerate(waves)
         )
-        figures = (f'<label class="wave-select" hidden>查看工况 <select id="wave-select" aria-controls="wave-panels">'
+        figures = (f'<label class="wave-select" hidden>查看工况 <select id="wave-select" data-wave-select aria-controls="wave-panels">'
                    f'{selection}</select></label><div id="wave-panels">{panels}</div>')
     return '<section class="block" id="waves"><h2>瞬态波形</h2>' + figures + '</section>'
 
@@ -829,7 +829,140 @@ def methods(data: dict, source: Path, output: Path) -> str:
     return f'<section class="block method" id="methods"><h2>测量方法与产物</h2>{metadata}{bibliography}{gloss}{convergence}</section>'
 
 
-def render(data: dict, source: Path, output: Path) -> None:
+def paired_waveform(pre: dict, post: dict, row: dict) -> str:
+    """Overlay the losing output on a common clock-relative time axis."""
+    signal = "outn" if row["dvin_mv"] > 0 else "outp"
+    traces = []
+    for record in (pre, post):
+        clock = record["clock_cross_ns"]
+        samples = [(1000 * (t - clock), v) for t, v in
+                   zip(record["time_ns"], record["signals"][signal], strict=True)]
+        traces.append(samples)
+    first = max(-150, *(samples[0][0] for samples in traces))
+    latest_decision = max((item.get("delay_ps") or 0) for item in (row["pre"], row["post"]))
+    last = min(max(1200, latest_decision * 1.25), *(samples[-1][0] for samples in traces))
+    if not first < 0 < last:
+        raise ValueError("Physical traces do not share a clock-aligned domain")
+    traces = [[(t, v) for t, v in samples if first <= t <= last] for samples in traces]
+    if any(len(samples) < 2 for samples in traces):
+        raise ValueError("Physical traces contain too few samples in the displayed interval")
+    vdd = row["vdd_v"]
+    low = min(0, *(min(v for _, v in samples) for samples in traces))
+    high = max(vdd, *(max(v for _, v in samples) for samples in traces))
+    width, left, right = 820, 52, 800
+    top, bottom = 22, 158
+    x = lambda time: left + (time - first) * (right - left) / (last - first)
+    y = lambda value: bottom - (value - low) * (bottom - top) / (high - low)
+    marks = []
+    for voltage in (0, vdd / 2, vdd):
+        level = y(voltage)
+        marks.append(f'<path d="M{left} {level:.2f} H{right}" stroke="#dbe6e8"/>')
+        marks.append(f'<text x="{left-7}" y="{level+4:.2f}" text-anchor="end">{readable_number(voltage)}</text>')
+    for time in (first, 0, last / 3, 2 * last / 3, last):
+        tick = x(time)
+        dash = ' stroke-dasharray="4 3"' if time == 0 else ""
+        marks.append(f'<path d="M{tick:.2f} {top} V{bottom}" stroke="#b8cbd1"{dash}/>')
+        marks.append(f'<text x="{tick:.2f}" y="{bottom+20}" text-anchor="middle">{readable_number(time, 0)}</text>')
+    for samples, color, dash in zip(traces, ("#526779", "#087669"), (' stroke-dasharray="5 3"', "")):
+        times, values = zip(*samples)
+        points = " ".join(f"{x(time):.2f},{y(value):.2f}" for time, value in plot_samples(times, values))
+        marks.append(f'<polyline class="trace" stroke="{color}" stroke-width="2"{dash} points="{points}"/>')
+    caption = f"ΔVIN {row['dvin_mv']:+g} mV · {signal.upper()}"
+    return (f'<figure class="figure"><figcaption>{esc(caption)}</figcaption>'
+            f'<div class="plot-wrap" tabindex="0" role="region" aria-label="{esc(caption)}前后仿真波形">'
+            f'<svg class="plot" viewBox="0 0 {width} 208" role="img" aria-label="前仿真虚线与 RC 后仿真实线">'
+            f'{"".join(marks)}<text x="14" y="14">V</text>'
+            f'<text x="{(left+right)/2:.0f}" y="201" text-anchor="middle">相对 CLK 50% 的时间 (ps)</text></svg></div>'
+            '<div class="chart-key"><span><i class="dashed" style="--color:#526779"></i>原理图前仿真</span>'
+            '<span><i style="--color:#087669"></i>寄生后仿真</span></div></figure>')
+
+
+def layout_iteration(data: dict, baseline: tuple[dict, Path] | None, output: Path) -> str:
+    if not baseline:
+        return ""
+    initial, path = baseline
+    previous = {row["id"]: row for row in initial["comparisons"]}
+    headers = ["工况", "初版能量 (fJ)", "新版能量 (fJ)", "初版延迟 (ps)", "新版延迟 (ps)", "初版证据"]
+    rows = []
+    for row in data["comparisons"]:
+        old = previous.get(row["id"])
+        if not old:
+            continue
+        scope = f'{row["corner"].upper()} · {row["vdd_v"]:g} V · {row["temp_c"]:g} °C · {row["dvin_mv"]:+g} mV'
+        old_run, new_run = old["post"], row["post"]
+        values = (old_run.get("energy_fj"), new_run.get("energy_fj"), old_run.get("delay_ps"), new_run.get("delay_ps"))
+        evidence = links(old_run, path, output)
+        rows.append(("", [cell(esc(scope)), *(cell(readable_number(value, 2)) for value in values),
+                          cell(f'<div class="evidence-links">{evidence}</div>')]))
+    return (f'<details><summary>查看初版与优化版的后仿真</summary>{table(headers, rows, "版图尺寸调整对照")}'
+            f'<div class="evidence-links">{artifact_link("初版检查及测量数据", path.name, path, output)}</div></details>')
+
+
+def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dict, Path] | None = None) -> str:
+    case_rows = data.get("comparisons", [])
+    layout = data.get("layout", {})
+    drc, lvs, pex = (data.get(key, {}) for key in ("drc", "lvs", "pex"))
+    checks = []
+    for title, record, description, artifacts in (
+        ("DRC", drc, f"违规数 {readable_number(drc.get('violations'), 0)}",
+         (("log_url", "DRC 日志"), ("report_url", "规则报告"))),
+        ("LVS", lvs, "版图抽取网表对原理图",
+         (("report_url", "LVS 对照"), ("log_url", "LVS 日志"), ("reference_url", "参考网表"), ("extracted_url", "抽取网表"))),
+        ("寄生提取", pex, f"{readable_number(pex.get('resistors'), 0)} 个 R · {readable_number(pex.get('capacitors'), 0)} 个 C",
+         (("log_url", "提取日志"), ("netlist_url", "寄生网表"), ("resistance_url", "电阻提取中间结果"))),
+    ):
+        if record:
+            checks.append(("", [cell(title), cell(result(record.get("status"))), cell(esc(description)),
+                                cell(f'<div class="evidence-links">{links(record, source, output, artifacts)}</div>')]))
+    rows = []
+    wave_by_id = {wave["id"]: wave for wave in data.get("waveforms", [])}
+    figures, options = [], []
+    for row in case_rows:
+        pre, post = row["pre"], row["post"]
+        difference = []
+        for key in ("delay_ps", "energy_fj"):
+            values = (pre.get(key), post.get(key))
+            delta = values[1] - values[0] if all(type(value) in (int, float) for value in values) else None
+            difference.extend(cell(readable_number(value, 2)) for value in (*values, delta))
+        scope = f'{row["corner"].upper()} · {row["vdd_v"]:g} V · {row["temp_c"]:g} °C · {row["dvin_mv"]:+g} mV'
+        run_links = "".join(
+            links(item, source, output, tuple((key, f"{stage}{label}") for key, label in RUN_LINKS))
+            for stage, item in (("前仿真", pre), ("后仿真", post)))
+        rows.append(("", [cell(esc(scope)), *difference, cell(result(post.get("outcome"))),
+                          cell(f'<div class="evidence-links">{run_links}</div>')]))
+        if pre["run_id"] in wave_by_id and post["run_id"] in wave_by_id:
+            key = f"physical-wave-{len(figures)}"
+            options.append(f'<option value="{key}">{esc(scope)}</option>')
+            figure = paired_waveform(wave_by_id[pre["run_id"]], wave_by_id[post["run_id"]], row)
+            figures.append(f'<div id="{key}" data-wave>{figure}</div>')
+    preview = ""
+    if layout.get("svg_url"):
+        url = artifact_href(layout["svg_url"], source, output)
+        preview = ('<details><summary>查看版图</summary>'
+                   f'<div class="plot-wrap"><img class="plot" src="{esc(url)}" alt="比较器实际版图"></div></details>')
+    layout_links = links(layout, source, output, (("gds_url", "GDS"), ("mag_url", "Magic 版图"),
+                                                ("svg_url", "版图预览"), ("generator_url", "版图生成脚本")))
+    checklist = table(["检查", "结果", "测量范围", "证据"], checks, "版图检查") if checks else ""
+    comparison = table(["条件", "前延迟 (ps)", "后延迟 (ps)", "Δ延迟 (ps)", "前能量 (fJ)",
+                        "后能量 (fJ)", "Δ能量 (fJ)", "后仿真", "证据"], rows, "前后仿真对照") if rows else ""
+    waveforms = "".join(figures)
+    if len(figures) > 1:
+        waveforms = (f'<label class="wave-select" hidden>查看工况 <select data-wave-select aria-controls="physical-wave-panels">'
+                     f'{"".join(options)}</select></label><div id="physical-wave-panels">{waveforms}</div>')
+    conditions = [pex.get("method")]
+    for key, label, unit in (("vcm_v", "共模", "V"), ("load_ff", "每侧负载", "fF")):
+        values = {row.get(key) for row in case_rows}
+        if len(values) == 1 and None not in values:
+            conditions.append(f"{label} {readable_number(next(iter(values)))} {unit}")
+    scope = " · ".join(condition for condition in conditions if condition)
+    note = f'<p class="muted">{esc(scope)}</p>' if scope else ""
+    return (f'<section class="block" id="physical"><h2>版图与后仿真</h2>{note}'
+            f'<div class="evidence-links">{layout_links}</div>{checklist}{preview}{comparison}{waveforms}'
+            f'{layout_iteration(data, baseline, output)}</section>')
+
+
+def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path] | None = None,
+           baseline: tuple[dict, Path] | None = None) -> None:
     if source.resolve() == output.resolve():
         raise ValueError("The report HTML must be written to a different path from the source JSON")
     project = data["project"]
@@ -838,6 +971,7 @@ def render(data: dict, source: Path, output: Path) -> None:
     sections = [
         ("summary", "摘要", overview(data.get("summary", {}), data.get("config", {}))),
         ("schematic", "电路", schematic_section(data.get("artifacts", []), data.get("summary", {}), source, output)),
+        ("physical", "版图与后仿真", physical_section(*physical, output, baseline) if physical else ""),
         ("waves", "波形", waveform_section(data.get("waveforms", []), source, output)),
         ("pvt", "PVT", pvt_section(data.get("pvt", []), data.get("config", {}), data.get("headroom", []), source, output)),
         ("sizing", "尺寸", sizing_section(data.get("sizing", []))),
@@ -860,10 +994,10 @@ def render(data: dict, source: Path, output: Path) -> None:
   <header class="mast"><div class="mast-inner"><span>比较器表征</span><nav aria-label="报告目录">{nav}</nav></div></header>
   <main><div class="intro"><h1>{title}</h1>{topology}</div>{body}</main>
   <script>
-    const waveChoice = document.getElementById("wave-select");
-    if (waveChoice) {{
+    for (const waveChoice of document.querySelectorAll("[data-wave-select]")) {{
+      const group = document.getElementById(waveChoice.getAttribute("aria-controls"));
       function showWave() {{
-        for (const figure of document.querySelectorAll("[data-wave]")) {{
+        for (const figure of group.querySelectorAll("[data-wave]")) {{
           figure.hidden = figure.id !== waveChoice.value;
         }}
       }}
@@ -883,11 +1017,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path, help="characterization result JSON")
     parser.add_argument("--out", type=Path, help="output HTML (default: report.html beside the JSON)")
+    parser.add_argument("--physical", type=Path, help="physical verification and post-layout results JSON")
+    parser.add_argument("--physical-baseline", type=Path, help="initial layout post-simulation results JSON")
     args = parser.parse_args()
     source = args.data.resolve()
     output = args.out.resolve() if args.out else source.with_name("report.html")
     data = json.loads(source.read_text(encoding="utf-8-sig"))
-    render(data, source, output)
+    physical = (json.loads(args.physical.read_text(encoding="utf-8-sig")), args.physical.resolve()) if args.physical else None
+    baseline = (json.loads(args.physical_baseline.read_text(encoding="utf-8-sig")), args.physical_baseline.resolve()) if args.physical_baseline else None
+    render(data, source, output, physical=physical, baseline=baseline)
     print(output)
 
 

@@ -3,6 +3,7 @@
 面向采样接口的 1.8 V 全差分时钟比较器。项目从晶体管拓扑和尺寸设计出发，用 SKY130A 的 1.8 V MOS 模型及 ngspice 建立仿真，再从原始波形提取传播延迟、每次判决能量、平均功耗和输入等效判决阈值。
 
 - [在线仿真报告](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/) 可选择波形、查看 PVT 结果、比较尺寸并查看失配分布。克隆后也可离线打开 `docs/index.html`。
+- [版图与后仿真](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#physical) 可查看 GDS、DRC/LVS、RC 网表和共用时间轴的前后仿真波形。
 - [电路与测量说明](docs/design.md) 说明拓扑、工作阶段、尺寸选择和测量定义。
 - [晶体管级原理图](docs/strongarm-schematic.svg) 和 [SPICE 网表](spice/strongarm.sp) 对应 11 只 MOS 的各端子连接。
 - [锁定工具链](toolchain.lock.json) 记录 ngspice、open_pdks 版本、下载源和 SHA-256。
@@ -18,6 +19,12 @@
 | 局部失配输入阈值 | `tt_mm` 32 个固定 seed，样本均值 −1.33 mV，样本标准差 10.04 mV |
 
 标称数据使用 TT、1.8 V、27 °C、0.95 V 共模、±10 mV 输入差分及每侧 20 fF 负载。结果和原始波形对应。 [PVT 数据](docs/evidence/pvt.csv) · [失配数据](docs/evidence/monte_carlo.csv)
+
+## 版图与后仿真
+
+完成 SKY130A 比较器版图和 GDS。Magic 全规则 DRC 为 **0 处违规**，Netgen LVS 唯一匹配 **11 个器件、10 个网络、7 个端口**。分布式寄生网表含 **165 个电阻、120 个非零电容**。在 ngspice 42 中用相同设置比较 TT、SS、FF 的正负输入共 6 组工况。
+
+标称 TT 的前仿真延迟约 **234.4 ps**。紧凑版的正、负输入后仿真延迟分别为 **415.5 / 480.1 ps**，核心能量 **227.85 / 248.01 fJ**。缩小器件源漏扩散后，TT 两个方向的能量均回到 250 fJ 目标内。FF 两个方向的后仿真能量为 **266.51 / 317.20 fJ**，记录为 `ENERGY_FAIL`，FF 的差分判决和延迟检查通过。[版图流程与复跑](physical/README.md)
 
 ## 复跑
 

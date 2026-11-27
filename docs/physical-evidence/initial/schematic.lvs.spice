@@ -1,0 +1,14 @@
+* LVS reference derived from spice/strongarm.sp at measured dimensions
+.subckt strongarm inp inn clk outp outn vdd vss
+XINP dinp inp tail vss sky130_fd_pr__nfet_01v8 w=4 l=0.18
+XINN dinn inn tail vss sky130_fd_pr__nfet_01v8 w=4 l=0.18
+XTAIL tail clk vss vss sky130_fd_pr__nfet_01v8 w=4.5 l=0.15
+XNL outn outp dinp vss sky130_fd_pr__nfet_01v8 w=1.5 l=0.15
+XNR outp outn dinn vss sky130_fd_pr__nfet_01v8 w=1.5 l=0.15
+XPL outn outp vdd vdd sky130_fd_pr__pfet_01v8 w=1.8 l=0.15
+XPR outp outn vdd vdd sky130_fd_pr__pfet_01v8 w=1.8 l=0.15
+XRIP dinp clk vdd vdd sky130_fd_pr__pfet_01v8 w=1.2 l=0.15
+XRIN dinn clk vdd vdd sky130_fd_pr__pfet_01v8 w=1.2 l=0.15
+XROP outp clk vdd vdd sky130_fd_pr__pfet_01v8 w=1.2 l=0.15
+XRON outn clk vdd vdd sky130_fd_pr__pfet_01v8 w=1.2 l=0.15
+.ends strongarm

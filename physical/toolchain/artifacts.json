@@ -1,0 +1,28 @@
+{
+  "platform": "Ubuntu 24.04 x86_64 or Ubuntu 24.04 under WSL 2",
+  "open_pdks": "b344c97eacc2aaf8e14ae7e43e2e9dc0871de2c0",
+  "magic": {
+    "version": "8.3.708",
+    "source": "https://github.com/RTimothyEdwards/magic/releases/download/8.3.708/Magic-8.3.708.20261125.8ee5b1ec-x86_64-EL8.AppImage",
+    "sha256": "1015a322ef5513e24697df52db8754d1fe35d31c75a8a731ec850fbb71d9b7c2"
+  },
+  "pdk_base": "https://github.com/fossi-foundation/ciel-releases/releases/download/sky130-b344c97eacc2aaf8e14ae7e43e2e9dc0871de2c0/",
+  "pdk_assets": {
+    "common.tar.zst": "2cfc3ed0b6deceb357e26b1d49643c2585162593d5758a1f602f21d7e2490413",
+    "sky130_fd_pr.tar.zst": "df669c8a4681ef0c8a25e5a69041a8daadf8111e8fb740e5051b9cfb105939d7"
+  },
+  "ubuntu_base": "https://archive.ubuntu.com/ubuntu/",
+  "ubuntu_assets": {
+    "pool/universe/n/netgen-lvs/netgen-lvs_1.5.133-1.2_amd64.deb": "936aa9fe44015776c8f9bc43f9e5876c73518b0ff9f74a47941d34e2e37d4c85",
+    "pool/universe/n/ngspice/ngspice_42+ds-3build1_amd64.deb": "466c4c06418107ceaa9c9457065b3bb71a9d9dc5ec6fef186d7de9d5208ce8db",
+    "pool/main/libx/libxaw/libxaw7_1.0.14-1build2_amd64.deb": "2a9cdc82ecf566de76e05394efc604c9cced49e12c28b10e1ca101062b47bac0",
+    "pool/main/libx/libxmu/libxmu6_1.1.3-3build2_amd64.deb": "05c13bce0e9a80139dfa72cc8e7a695b4f7d58b1884423929eade62179d99853",
+    "pool/main/libx/libxt/libxt6t64_1.2.1-1.2build1_amd64.deb": "2e4317d5ae1a45e517771ea0b8d93519b5f915ab08983facecd480d64dbd1489",
+    "pool/main/libx/libxpm/libxpm4_3.5.17-1build2_amd64.deb": "ad9d9cb9be156d8b80c12735ecb4aae57e5501280a9f952749e8b71a7e5f9c97",
+    "pool/main/libg/libglu/libglu1-mesa_9.0.2-1.1build1_amd64.deb": "4288833eebfbf6b00d1ae98159f429e1f7f6398288c9305edeeb185d9ed048d9",
+    "pool/main/x/xft/libxft2_2.3.6-1build1_amd64.deb": "b4f4f3255c0b8773b260c61cbe20ee7c63799cfc0e4e389fa58375dd480b093a",
+    "pool/main/libi/libice/libice6_1.0.10-1build3_amd64.deb": "ad1edb5303574fee154e487947177e5bd15363aa71b92f78f5a2a7145fdb81c5",
+    "pool/main/libs/libsm/libsm6_1.2.3-1build3_amd64.deb": "1d27ebc381b499075a28c504be4d7d424c63b6866354736ac7f8d25813860cdf",
+    "pool/main/libg/libglvnd/libopengl0_1.7.0-1build1_amd64.deb": "da36bd4d30c13b40b697fa8b72cc09d309ff36a5bd9750341ef78492bf3f3966"
+  }
+}
