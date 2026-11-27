@@ -28,9 +28,9 @@ EVIDENCE_FILES = ("log_url", "trace_url", "deck_url")
 def physical_inputs(root: Path) -> tuple[dict, Path, Path]:
     report_path = root / "physical.json"
     data = json.loads(report_path.read_text(encoding="utf-8"))
-    if (data["layout"]["design"] != "timing" or data["layout"]["gds_drc_violations"] != 0
+    if (data["layout"]["design"] not in DESIGNS or data["layout"]["gds_drc_violations"] != 0
             or any(data[key]["status"] != "PASS" for key in ("drc", "lvs", "pex"))):
-        raise ValueError("use the qualified timing layout with completed DRC, LVS and PEX")
+        raise ValueError("use a registered layout with completed DRC, LVS and PEX")
     schematic = Path(data["layout"]["schematic_url"])
     extracted = Path(data["pex"]["netlist_url"])
     required = {"physical.json", schematic.as_posix(), extracted.as_posix()}
@@ -106,7 +106,11 @@ def run_campaign(args: argparse.Namespace) -> dict:
     extracted = snapshot / "strongarm.pex.spice"
     shutil.copyfile(used_schematic, schematic)
     shutil.copyfile(used_pex, extracted)
-    design = DESIGNS["timing"]
+    design_name = physical["layout"]["design"]
+    design = DESIGNS[design_name]
+    if any((point[phase]["win_um"], point[phase]["wtail_um"]) != (design.win_um, design.wtail_um)
+           for point in physical["comparisons"] for phase in ("pre", "post")):
+        raise ValueError("registered dimensions differ from the verified layout conditions")
     cases = [Case(f"pvt-{corner}-{index}-{sign}", corner=corner, vdd_v=vdd, temp_c=temp, dvin_mv=dvin,
                   win_um=design.win_um, wtail_um=design.wtail_um)
              for corner in CORNERS
@@ -121,7 +125,7 @@ def run_campaign(args: argparse.Namespace) -> dict:
         rows = list(pool.map(lambda case: run_pair(case, executable, args.models, args.out, extracted), cases))
     concordance = check_representative(physical, rows)
     first_deck = (args.out / rows[0]["post"]["deck_url"]).read_text(encoding="ascii").splitlines()
-    result = {"schema_version": 1, "comparison": "timing_schematic_vs_distributed_rc_pex",
+    result = {"schema_version": 1, "comparison": f"{design_name}_schematic_vs_distributed_rc_pex",
               "provenance": {"physical_report_sha256": file_digest(args.physical / "physical.json"),
                              "historical_report_sha256": file_digest(args.original),
                              "schematic_sha256": file_digest(schematic), "pex_sha256": file_digest(extracted),

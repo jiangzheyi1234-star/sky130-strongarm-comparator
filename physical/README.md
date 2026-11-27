@@ -25,21 +25,33 @@
 | SS · 1.62 V · −40 °C | 178.91 / 188.87 | 146.13 / 150.37 | 619.11 / 739.85 | 879.02 / 945.28 |
 | FF · 1.89 V · 85 °C | 266.51 / 317.20 | 219.74 / 235.46 | 315.34 / 398.26 | 389.03 / 419.04 |
 
-节能版六点均正确判决并满足 250 fJ、1.2 ns 门限。最接近能量上限的是 FF 负输入，余量 14.54 fJ。其代价是 SS 负输入延迟从 739.85 ps 增至 945.28 ps。 [节能版配对数据](../docs/physical-evidence/initial/physical.json) · [紧凑版配对数据](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/769c2056743fb474ee47a563f69304b5316fec2d/docs/physical-evidence/initial/physical.json)
+节能版六点均正确判决并满足 250 fJ、1.2 ns 门限。最接近能量上限的是 FF 负输入，余量 14.54 fJ。其代价是 SS 负输入延迟从 739.85 ps 增至 945.28 ps。 [节能版配对数据](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/a0ddde28aa7d481814ac95c2b89ce8d577e77ed3/docs/physical-evidence/initial/physical.json) · [紧凑版配对数据](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/769c2056743fb474ee47a563f69304b5316fec2d/docs/physical-evidence/initial/physical.json)
 
 ## SS 延迟定位与优化
 
 按 CLK 上升穿过半电源电平对齐 SS 负输入波形。节能版的 OUTP 到达 80% VDD 用了 483.70 ps，从 80% 降至 50% 又用了 461.58 ps。紧凑版在同一测量中的两段分别是 383.05 ps 和 356.81 ps。内部节点探针复跑显示，节能版尾管的局部时钟过半反而更早，输入对漏端初始差分建立时间接近。增量主要出现在进一步放电和再生阶段。固定寄生网表的诊断扫参也表明，增加输入对宽度比单独增加尾管宽度或降低输出布线电阻更能恢复判决速度。
 
-最终版将两只输入管从 2.80 µm / 0.18 µm 改为 3.80 µm / 0.15 µm，尾管从 2.35 µm 缩至 2.15 µm，保留 Metal4 时钟布线和剩余管子的尺寸。较强的输入放电恢复 SS 速度，较小的尾管在 FF 留出能量余量。选中的实际版图在 SS 负输入达到 738.75 ps，与紧凑版相差约 1.10 ps。两段时间分别恢复到 391.32 ps 和 347.44 ps。 [原始波形分段测量](../docs/physical-evidence/energy-breakdown.json)
+时序版将两只输入管从 2.80 µm / 0.18 µm 改为 3.80 µm / 0.15 µm，尾管从 2.35 µm 缩至 2.15 µm，保留 Metal4 时钟布线和剩余管子的尺寸。较强的输入放电恢复 SS 速度，较小的尾管在 FF 留出能量余量。选中的实际版图在 SS 负输入达到 738.75 ps，与紧凑版相差约 1.10 ps。两段时间分别恢复到 391.32 ps 和 347.44 ps。 [原始波形分段测量](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/a0ddde28aa7d481814ac95c2b89ce8d577e77ed3/docs/physical-evidence/energy-breakdown.json)
 
-| 工况 | 节能版延迟 (ps) | 最终版延迟 (ps) | 节能版能量 (fJ) | 最终版能量 (fJ) |
+| 工况 | 节能版延迟 (ps) | 时序版延迟 (ps) | 节能版能量 (fJ) | 时序版能量 (fJ) |
 | --- | ---: | ---: | ---: | ---: |
 | TT · 1.80 V · 27 °C | 538.05 / 573.04 | 443.67 / 475.11 | 187.81 / 195.60 | 193.88 / 201.43 |
 | SS · 1.62 V · −40 °C | 879.02 / 945.28 | 681.64 / 738.75 | 146.13 / 150.37 | 151.92 / 156.40 |
 | FF · 1.89 V · 85 °C | 389.03 / 419.04 | 333.57 / 359.49 | 219.74 / 235.46 | 224.20 / 238.35 |
 
-最终版的源版图及独立 GDS 回读均为 0 处 DRC 违规，LVS 唯一匹配 11 管、10 个网络与 7 个端口，重新提取 165 个电阻、119 个非零电容。六组代表工况沿用相同激励和门限，FF 最小能量余量为 11.65 fJ。全量复跑采用同一网表，并涵盖 54 组 PVT 和 32 个固定失配样本。 [代表工况配对数据](../docs/physical-evidence/physical.json) · [全工况与失配复跑](verify/README.md#最终版全工况与失配复跑)
+时序版的源版图及独立 GDS 回读均为 0 处 DRC 违规，LVS 唯一匹配 11 管、10 个网络与 7 个端口，重新提取 165 个电阻、119 个非零电容。六组代表工况沿用相同激励和门限，FF 最小能量余量为 11.65 fJ。 [时序版代表工况](../docs/physical-evidence/initial/physical.json)
+
+## ±10 mV 失配定位与优化
+
+按 2AMLogic 的方法，用关闭失配的二分结果量化系统偏移，再将同尺寸、同 seed 的原理图和 RC 后仿配对。时序版的 15 次误判中，有 14 次在同尺寸原理图里已经出现。寄生使 32 个样本的平均阈值再偏负 3.42 mV，关闭失配时的后仿阈值约 −3.20 mV。2AMLogic 的静态预放器在其报告中约消耗 95 µW，按本项目 20 ns 周期折算约 1900 fJ。这里在原 11 管拓扑上重选尺寸来守住每次判决 250 fJ 的限制。 [2AMLogic 失调法及功耗报告](https://github.com/2AMLogic/sky130-comparator/blob/main/sim/characterization-report.md)
+
+方向验证分两步。在原器件尺寸上试做镜像输出布线和较短的差分支路，关闭失配后的 TT 阈值从约 −3.20 mV 收窄到 0～+0.5 mV，32 个种子的固定输入误判由 15 次降到 12 次。在输入对面积更大的候选上继续调整尾管、再生管和预充管，并按原来的 FF 能量和 SS 延迟实际复验。
+
+选用的最终版把输入对单管 W/L 从 3.80/0.15 µm 调整到 5.30/0.22 µm，几何栅面积约翻倍。尾管宽度从 2.15 调至 1.95 µm，再生 NMOS 从 1.20 调至 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。相应移动两侧输入管和再生 PMOS，保留 2.00 µm 列间距和 Metal4 时钟通道。相同条件下 SS 负输入为 728.78 ps，FF 的正、负输入分别为 231.61、242.85 fJ。 [代表工况配对数据](../docs/physical-evidence/physical.json) · [全工况与失配复跑](verify/README.md#最终版全工况与失配复跑)
+
+最终版重跑 DRC、LVS 与 PEX，源版图与 GDS 回读均为 0 违规，LVS 匹配 11 管、10 个网络及 7 个端口，PEX 含 165 个电阻和 119 个非零电容。同尺寸原理图与最终 RC 均通过全部 54 组 PVT。全矩阵中最慢为 SS、1.62 V、85 °C 的负输入 761.09 ps，原先对照的 SS 低温点为 728.78 ps。
+
+关闭失配后，最终 RC 的标称阈值由 −3.20 mV 变为 −2.73 mV。32 个局部失配样本的失调样本标准差由 10.85 降到 8.04 mV，均值由 −5.13 变为 −2.79 mV。按原 seed 与极性逐点核对，旧版出错的 15 次中有 14 次恢复，另有 2 次新误判。3 次剩余误判均发生于 −10 mV，seed 为 3421、3423、3430。最负阈值约 −28.12 mV，低于上版最负阈值 −23.25 mV。 [逐 Seed 与实际波形](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#post-layout)
 
 ## 复跑方法
 
@@ -60,11 +72,11 @@ python3 physical/verify/run_physical.py \
 
 ```bash
 python3 py/publish_evidence.py results/verified --docs results/physical-site --crosscheck results/measure-crosscheck
-python3 physical/verify/energy_breakdown.py results/physical_ff_release results/layout-replay --out results/layout-comparison.json
+python3 physical/verify/energy_breakdown.py results/physical_ss_release results/layout-replay --out results/layout-comparison.json
 python3 py/publish_physical.py results/layout-replay --docs results/physical-site \
-  --baseline results/physical_ff_release --energy-breakdown results/layout-comparison.json --focus ss-n
+  --baseline results/physical_ss_release --energy-breakdown results/layout-comparison.json --focus ss-n
 ```
 
-已有相同模型的节能版批次时，可按上述两条命令重建优化前后的对照。从公开版本重建页面时，可将 `docs/physical-evidence/initial` 作为节能版证据目录。单独发布一次物理验证时，省略基线和分段数据参数。
+已有相同模型的时序版批次时，可按上述两条命令重建优化前后的对照。从公开版本重建页面时，可将 `docs/physical-evidence/initial` 作为时序版证据目录。单独发布一次物理验证时，省略基线和分段数据参数。
 
 [在线版图与后仿真](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#physical) · [Magic 电阻提取说明](http://opencircuitdesign.com/magic/commandref/extresist.html) · [Open PDKs SKY130 工艺支持](https://github.com/fossi-foundation/open-pdks/tree/main/sky130)

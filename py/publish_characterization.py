@@ -235,7 +235,62 @@ def validated_mismatch(evidence: Evidence, data: dict, historical: dict, delay_l
             "example": mismatch_example(samples, evidence), "historical_check": historical_check}
 
 
-def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | None = None) -> None:
+def attach_previous(publication: dict, baseline: Evidence, physical_baseline: Path,
+                    next_mismatch: dict, next_evidence: Evidence) -> None:
+    prior = baseline.json("comparison.json")
+    pvt, mc = publication["pvt"], publication["mismatch"]
+    if (prior["source_sha256"]["physical"] != digest(physical_baseline)
+            or prior["limits"] != publication["limits"] or prior["mismatch"]["config"] != mc["config"]
+            or prior["mismatch"]["provenance"]["ngspice_sha256"] != mc["provenance"]["ngspice_sha256"]
+            or prior["pvt"]["provenance"]["ngspice_version"] != pvt["provenance"]["ngspice_version"]
+            or prior["pvt"]["provenance"]["model_selector_sha256"] != pvt["provenance"]["model_selector_sha256"]):
+        raise ValueError("Previous characterization does not use the matched layout, simulator or test conditions")
+
+    previous_pvt = {row["id"]: row["post"] for row in prior["pvt"]["comparisons"]}
+    if len(previous_pvt) != 54:
+        raise ValueError("Previous characterization is missing the full PVT matrix")
+    for row in pvt["comparisons"]:
+        reference = previous_pvt[row["id"]]
+        if condition(reference) != condition(row["post"]):
+            raise ValueError(f'Mismatched previous PVT stimulus at {row["id"]}')
+        row["previous"] = baseline.measurement(reference)
+    pvt["summary"]["previous"] = prior["pvt"]["summary"]["post"]
+
+    prior_samples = {row["seed"]: row["post"] for row in prior["mismatch"]["samples"]}
+    current_samples = {row["seed"]: row["post"] for row in next_mismatch["samples"]}
+    recovered, regressed = [], []
+    for sample in mc["samples"]:
+        seed = sample["seed"]
+        before = prior_samples[seed]
+        sample["previous"] = {"offset_mv": before["offset_mv"]}
+        for key in ("negative", "positive"):
+            old_run, new_run = before[key], sample["post"][key]
+            if (condition(old_run), old_run["mismatch_seed"]) != (condition(new_run), seed):
+                raise ValueError(f'Mismatched previous local-mismatch stimulus at seed {seed}')
+            sample["previous"][key] = baseline.measurement(old_run)
+            event = {"seed": seed, "dvin_mv": new_run["dvin_mv"], "side": key,
+                     "previous_outcome": old_run["outcome"], "current_outcome": new_run["outcome"]}
+            if not function_pass(old_run) and function_pass(new_run):
+                recovered.append(event)
+            elif function_pass(old_run) and not function_pass(new_run):
+                regressed.append(event)
+    mc["summary"]["previous"] = prior["mismatch"]["summary"]["post"]
+    mc["revision"] = {"recovered": recovered, "regressed": regressed,
+                      "previous_nominal_mv": prior["mismatch"]["nominal"]["post"]["offset_mv"]}
+    if recovered:
+        former_example = prior["mismatch"].get("example") or {}
+        event = next((row for row in recovered if (row["seed"], row["dvin_mv"]) ==
+                      (former_example.get("seed"), former_example.get("dvin_mv"))), recovered[0])
+        seed, key = event["seed"], event["side"]
+        old_run, new_run = prior_samples[seed][key], current_samples[seed][key]
+        mc["example"] = {"seed": seed, "dvin_mv": event["dvin_mv"], "kind": "recovered",
+                         "pre": {"outcome": old_run["outcome"], "samples": baseline.decision_trace(old_run)},
+                         "post": {"outcome": new_run["outcome"], "samples": next_evidence.decision_trace(new_run)}}
+    publication["source_sha256"]["previous"] = baseline.inventory["comparison.json"]
+
+
+def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | None = None,
+            previous: Path | None = None) -> None:
     docs = docs.resolve()
     destination = docs / "post-layout"
     front = source_item(docs, "evidence/results.json")
@@ -271,12 +326,14 @@ def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | N
                    "limits": limits, "pvt": matrix, "mismatch": mc}
     if historic_archive:
         publication["source_sha256"]["historical_direct"] = historic_archive.inventory["historical_direct.json"]
+    old = source_item(data, "initial/physical.json")
+    if previous:
+        attach_previous(publication, Evidence(previous, destination / "previous"), old, mismatch_data, mc_archive)
     comparison = destination / "comparison.json"
     comparison.write_text(json.dumps(publication, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     inventory = [file for file in sorted(destination.rglob("*")) if file.is_file()]
     (destination / "SHA256SUMS").write_text("".join(f"{digest(file)}  {file.relative_to(destination).as_posix()}\n" for file in inventory),
                                             encoding="ascii", newline="\n")
-    old = source_item(data, "initial/physical.json")
     phase = source_item(data, "energy-breakdown.json")
     preview = docs / "index.characterization-check.html"
     render(original, front, preview, physical=(physical, physical_path), baseline=(json.loads(old.read_bytes()), old),
@@ -295,8 +352,9 @@ def main() -> None:
     parser.add_argument("--mismatch", type=Path, required=True)
     parser.add_argument("--docs", type=Path, required=True)
     parser.add_argument("--historical-mismatch", type=Path, help="optional direct ±10 mV replay of the historical ngspice 47 campaign")
+    parser.add_argument("--previous", type=Path, help="sealed previous release characterization directory")
     args = parser.parse_args()
-    publish(args.pvt, args.mismatch, args.docs, args.historical_mismatch)
+    publish(args.pvt, args.mismatch, args.docs, args.historical_mismatch, args.previous)
 
 
 if __name__ == "__main__":

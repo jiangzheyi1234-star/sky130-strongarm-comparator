@@ -1,0 +1,160 @@
+Note: can't find the initialization file spinit.
+
+Note: No compatibility mode selected!
+
+
+Circuit: sky130 strongarm characterization pvt-ss-1-n-post
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+
+Initial Transient Solution
+--------------------------
+
+Node                                   Voltage
+----                                   -------
+vdd                                       1.62
+inp                                      0.945
+inn                                      0.955
+clk                                          0
+xcmp.outp.t0                              1.62
+xcmp.clk.t4                                  0
+xcmp.vdd.t7                               1.62
+xcmp.vdd.t6                               1.62
+xcmp.dinn.t1                              1.62
+xcmp.inn.t0                              0.955
+xcmp.tail.t1                          0.745929
+xcmp.vss.t3                        2.25985e-09
+xcmp.outp.t2                              1.62
+xcmp.outn.t4                              1.62
+xcmp.vdd.t9                               1.62
+xcmp.vdd.t8                               1.62
+xcmp.vdd.t11                              1.62
+xcmp.outp.t3                              1.62
+xcmp.outn.t2                              1.62
+xcmp.vdd.t10                              1.62
+xcmp.dinn.t0                              1.62
+xcmp.clk.t3                                  0
+xcmp.vdd.t5                               1.62
+xcmp.vdd.t4                               1.62
+xcmp.tail.t2                          0.745929
+xcmp.inp.t0                              0.945
+xcmp.dinp.t1                              1.62
+xcmp.vdd.t3                               1.62
+xcmp.clk.t1                                  0
+xcmp.dinp.t0                              1.62
+xcmp.vdd.t2                               1.62
+xcmp.vdd.t1                               1.62
+xcmp.clk.t0                                  0
+xcmp.outn.t0                              1.62
+xcmp.vdd.t0                               1.62
+xcmp.dinp.t2                              1.62
+xcmp.outp.t4                              1.62
+xcmp.outn.t1                              1.62
+xcmp.vss.t2                        4.85568e-09
+xcmp.outp.t1                              1.62
+xcmp.outn.t3                              1.62
+xcmp.dinn.t2                              1.62
+xcmp.vss.t1                        7.98489e-12
+xcmp.clk.t2                                  0
+xcmp.tail.t0                          0.745929
+xcmp.vss.t0                        1.66324e-09
+xcmp.vss.n0                        2.37239e-13
+xcmp.vss.n2                        4.31973e-12
+xcmp.vss.n1                        5.03957e-12
+xcmp.vss.n45                       5.24337e-12
+xcmp.vss.n5                        1.26977e-11
+xcmp.vss.n4                        1.55007e-11
+xcmp.vss.n3                        1.62495e-11
+xcmp.vss.n44                       1.26202e-11
+xcmp.vss.n6                        3.20718e-10
+xcmp.vss.n7                        1.85549e-10
+xcmp.vss.n8                        3.54522e-10
+xcmp.vss.n9                        1.91764e-10
+xcmp.vss.n10                       1.68321e-11
+xcmp.vss.n11                       4.29018e-10
+xcmp.vss.n42                       2.00322e-10
+xcmp.vss.n43                       1.60984e-11
+xcmp.vss.n12                       1.08742e-09
+xcmp.vss.n26                       2.19111e-09
+xcmp.vss.n13                       7.42066e-11
+xcmp.vss.n14                       1.06585e-09
+xcmp.vss.n21                        2.0237e-09
+xcmp.vss.n15                       1.07002e-09
+xcmp.vss.n23                       1.99249e-09
+xcmp.vss.n20                        7.8745e-11
+xcmp.vss.n22                       1.06969e-09
+xcmp.vss.n24                       1.07386e-09
+xcmp.vss.n25                       8.64402e-11
+xcmp.vss.n27                       1.09127e-09
+xcmp.vss.n32                       8.19201e-11
+xcmp.vss.n33                       1.85102e-10
+xcmp.vss.n34                       1.91317e-10
+xcmp.vss.n35                        1.5938e-11
+xcmp.vss.n36                       1.99875e-10
+xcmp.vss.n41                       1.52022e-11
+xcmp.vss.n39                        1.1793e-11
+xcmp.vss.n38                       1.46032e-11
+xcmp.vss.n37                       1.53541e-11
+xcmp.vss.n40                       1.17153e-11
+xcmp.vss.n30                       6.30164e-11
+xcmp.vss.n29                       7.87621e-11
+xcmp.vss.n28                       8.33148e-11
+xcmp.vss.n31                       6.25771e-11
+xcmp.vss.n18                       5.52301e-11
+xcmp.vss.n17                       7.10368e-11
+xcmp.vss.n16                       7.56077e-11
+xcmp.vss.n19                       5.47891e-11
+xcmp.vdd.n0                               1.62
+xcmp.vdd.n1                               1.62
+xcmp.vdd.n2                               1.62
+xcmp.vdd.n3                               1.62
+xcmp.vdd.n4                               1.62
+xcmp.vdd.n5                               1.62
+xcmp.vdd.n6                               1.62
+xcmp.vdd.n9                               1.62
+xcmp.vdd.n8                               1.62
+xcmp.vdd.n7                               1.62
+xcmp.vdd.n26                              1.62
+xcmp.vdd.n12                              1.62
+xcmp.vdd.n13                              1.62
+xcmp.vdd.n11                              1.62
+xcmp.vdd.n10                              1.62
+xcmp.vdd.n24                              1.62
+xcmp.vdd.n25                              1.62
+xcmp.vdd.n15                              1.62
+xcmp.vdd.n17                              1.62
+xcmp.vdd.n14                              1.62
+xcmp.vdd.n16                              1.62
+xcmp.vdd.n23                              1.62
+xcmp.vdd.n18                              1.62
+xcmp.vdd.n21                              1.62
+xcmp.vdd.n20                              1.62
+xcmp.vdd.n19                              1.62
+xcmp.vdd.n22                              1.62
+xcmp.tail.n0                          0.745929
+outp                                      1.62
+xcmp.outp.n0                              1.62
+xcmp.outp.n2                              1.62
+xcmp.outp.n3                              1.62
+xcmp.outp.n1                              1.62
+outn                                      1.62
+xcmp.outn.n1                              1.62
+xcmp.outn.n0                              1.62
+xcmp.outn.n2                              1.62
+xcmp.outn.n3                              1.62
+xcmp.dinp.n0                              1.62
+xcmp.dinn.n0                              1.62
+xcmp.clk.n0                                  0
+xcmp.clk.n1                                  0
+xcmp.clk.n2                                  0
+xcmp.clk.n3                                  0
+vclk#branch                                  0
+vinn#branch                                  0
+vinp#branch                                  0
+vsup#branch                       -1.20224e-11
+
+
+No. of Data Rows : 2424
+ngspice-42 done

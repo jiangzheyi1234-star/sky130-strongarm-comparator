@@ -35,6 +35,7 @@ class PhysicalDesign:
 
 
 DESIGNS = {
+    "robust": PhysicalDesign("strongarm_robust.sp", 5.3, 1.95),
     "timing": PhysicalDesign("strongarm_timing.sp", 3.8, 2.15),
     "energy": PhysicalDesign("strongarm_eco.sp", 2.8, 2.35),
     "baseline": PhysicalDesign("strongarm.sp", 4.0, 4.5),
@@ -217,7 +218,7 @@ def simulate_pex(case: Case, executable: Path, model: Path, output: Path, netlis
     if not internal:
         text = text.replace(" v(xcmp.dinp) v(xcmp.dinn)", "")
     (place / "bench.sp").write_text(text, encoding="ascii", newline="\n")
-    stderr = run_command([str(executable), "-b", "-o", "simulation.log", "bench.sp"], place, "launcher.log", timeout=90)
+    stderr = run_command([str(executable), "-b", "-o", "simulation.log", "bench.sp"], place, "launcher.log", timeout=300)
     log = place / "simulation.log"
     full_log = (log.read_text(encoding="utf-8", errors="replace") + stderr).lower()
     trace_path = place / "trace.dat"
@@ -344,7 +345,7 @@ def run_pipeline(args) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--layout", type=Path, default=ROOT / "physical/layout/strongarm.mag")
-    parser.add_argument("--design", choices=DESIGNS, default="timing", help="match the timing ECO, previous energy ECO or a baseline layout")
+    parser.add_argument("--design", choices=DESIGNS, default="robust", help="match the robust layout or the selected historical design")
     parser.add_argument("--pdk", type=Path, required=True, help="installed SKY130A PDK root")
     parser.add_argument("--models", type=Path, default=ROOT / ".tools/sky130-comparator.lib.spice")
     parser.add_argument("--magic", default="magic")

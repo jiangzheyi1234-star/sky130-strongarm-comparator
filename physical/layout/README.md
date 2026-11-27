@@ -25,7 +25,9 @@
 
 节能版的几何外接矩形为 24.100 µm × 21.395 µm，FF 两点降至 219.74 / 235.46 fJ。该版及最终版的源版图与 GDS 回读均通过 `drc(full)`，Netgen LVS 核对 11 个器件、10 个网络和 7 个端口。
 
-为恢复 SS 判决速度，最终版将两只输入 NMOS 的 W/L 改为 3.80 / 0.15 µm，尾管改为 2.15 / 0.15 µm，保留 Metal4 时钟和 2.00 µm 布线列中心距。输入对的有源区、栅极及局部互连随尺寸重新生成。最终版的 SS 负输入延迟为 738.75 ps，FF 两点为 224.20 / 238.35 fJ。 [验证条件与六点数据](../README.md#ss-延迟定位与优化)
+为恢复 SS 判决速度，时序版将两只输入 NMOS 的 W/L 改为 3.80 / 0.15 µm，尾管改为 2.15 / 0.15 µm，保留 Metal4 时钟和 2.00 µm 布线列中心距。时序版的 SS 负输入延迟为 738.75 ps，FF 两点为 224.20 / 238.35 fJ。 [验证条件与六点数据](../README.md#ss-延迟定位与优化)
+
+失配优化版进一步将输入 NMOS W/L 改为 5.30 / 0.22 µm，尾管宽度为 1.95 µm，再生 NMOS 为 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。两只输入 NMOS 的中心下移 0.40 µm，两只再生 PMOS 的中心上移 0.15 µm，使修改后的有源区、栅接触和局部互连满足间距。2.00 µm 列间距和 Metal4 时钟通道保持一致。 [失配定位与尺寸取舍](../README.md#10-mv-失配定位与优化)
 
 ## 复现
 
@@ -40,4 +42,4 @@ STRONGARM_MAG=physical/layout/strongarm.mag STRONGARM_GDS=physical/layout/strong
 
 可在空工作目录将 `STRONGARM_GDS_IN` 指向导出的 GDS，再将同样的 Tcl 喂给 Magic 复核 stream。
 
-默认 `--variant timing` 生成最终版。历史节能版用 `--variant energy` 生成，用 `--design energy` 验证。`--variant compact` 与 `--variant wide` 对应更早两版，验证时用 `--design baseline`。重建历史版时，将 `--out` 指向单独的目录并把对应文件传给验证脚本的 `--layout`。
+默认 `--variant robust` 生成失配优化版。时序版和节能版分别用 `--variant timing`、`--variant energy` 生成，验证时用同名 `--design`。`--variant compact` 与 `--variant wide` 对应更早两版，验证时用 `--design baseline`。重建历史版时，将 `--out` 指向单独的目录并把对应文件传给验证脚本的 `--layout`。

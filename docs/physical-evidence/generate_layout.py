@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GRID_NM = 5
-ACTIVE_REACH_NM = {"timing": 430, "energy": 430, "compact": 450, "wide": 1130}
+ACTIVE_REACH_NM = {"robust": 430, "timing": 430, "energy": 430, "compact": 450, "wide": 1130}
 BASELINE_PITCH_NM = 3000
 ENERGY_PITCH_NM = 2000
 CLOCK_STACK_CLEARANCE_NM = 955
@@ -112,6 +112,19 @@ class RoutedLayout:
 
 
 ROUTED_LAYOUTS = {
+    "robust": RoutedLayout(
+        2000,
+        {
+            "XTAIL": 1950, "XINP": 5300, "XINN": 5300, "XNL": 1100,
+            "XNR": 1100, "XPL": 420, "XPR": 420, "XRIP": 420,
+            "XRIN": 420, "XRON": 420, "XROP": 420,
+        },
+        {"XINP": 220, "XINN": 220},
+        {
+            "XPL": 10250, "XPR": 10250, "XRON": 9350, "XROP": 9350,
+            "XINP": 2700, "XINN": 2700,
+        },
+    ),
     "energy": RoutedLayout(ENERGY_PITCH_NM, ENERGY_WIDTH_NM, {}, ENERGY_ROW_NM),
     "timing": RoutedLayout(
         2000,
@@ -358,8 +371,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "strongarm.mag")
     parser.add_argument("--preview", type=Path)
-    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="timing",
-                        help="select the timing ECO, previous energy ECO or a baseline layout")
+    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="robust",
+                        help="select the robust layout or a released historical variant")
     args = parser.parse_args()
     layout = build(ACTIVE_REACH_NM[args.variant], variant=args.variant)
     args.out.write_text(layout.magic(), encoding="ascii", newline="\n")

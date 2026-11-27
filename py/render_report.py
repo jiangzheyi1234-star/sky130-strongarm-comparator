@@ -797,10 +797,12 @@ def validation_class(records: list[dict]) -> str:
     return "pass-case"
 
 
-def validation_filter(identifier: str, label: str, rows: list, headers: list[str]) -> str:
-    classes = {cls for cls, _ in rows}
+def validation_filter(identifier: str, label: str, rows: list, headers: list[str], *, revision: bool = False) -> str:
+    classes = {token for cls, _ in rows for token in cls.split()}
     selected = "decision-failure" if "decision-failure" in classes else "budget-failure" if "budget-failure" in classes else "all"
     options = (("all", "全部"), ("decision-failure", "误判、未决或预充失败"), ("budget-failure", "判决正确但指标超限"))
+    if revision:
+        options += (("recovered", "已恢复判决"), ("regressed", "新增功能异常"))
     choices = "".join(f'<option value="{key}"{" selected" if key == selected else ""}>{name}</option>' for key, name in options)
     return (f'<label class="wave-select" hidden>筛选后仿结果 <select data-validation-filter aria-controls="{identifier}">'
             f'{choices}</select><span role="status"></span></label><div id="{identifier}">{table(headers, rows, label)}</div>')
@@ -808,7 +810,9 @@ def validation_filter(identifier: str, label: str, rows: list, headers: list[str
 
 def final_pvt_section(matrix: dict, source: Path, output: Path) -> str:
     summary = matrix["summary"]
-    stages = (("historical", "历史原理图"), ("pre", "最终尺寸原理图"), ("post", "最终 RC 后仿"))
+    prior_label = "上版 RC 后仿" if "previous" in summary else "历史原理图"
+    prior_key = "previous" if "previous" in summary else "historical"
+    stages = ((prior_key, prior_label), ("pre", "最终尺寸原理图"), ("post", "最终 RC 后仿"))
     overview_rows = []
     for key, name in stages:
         stats = summary[key]
@@ -823,18 +827,22 @@ def final_pvt_section(matrix: dict, source: Path, output: Path) -> str:
         old, pre, post = (point[key] for key, _ in stages)
         scope = f'{point["corner"].upper()} · {point["vdd_v"]:g} V · {point["temp_c"]:g} °C · {point["dvin_mv"]:+g} mV'
         values = [cell(" / ".join(validation_value(row[key]) for row in (old, pre, post))) for key in ("delay_ps", "energy_fj")]
+        runs = [("前仿", pre), ("后仿", post)]
+        if prior_key == "previous":
+            runs.insert(0, ("上版", old))
         logs = "".join(f'<div class="evidence-links"><span>{label}</span>{validation_trace_links(row, source, output)}</div>'
-                       for label, row in (("前仿", pre), ("后仿", post)))
+                       for label, row in runs)
         rows.append((validation_class([post]), [cell(esc(scope)), *values, cell(direct_decision(post)),
                                                 cell(result(post["outcome"])), cell(logs)]))
-    headers = ["工况", "延迟 (ps) · 历史 / 前仿 / 后仿", "能量 (fJ) · 历史 / 前仿 / 后仿", "后仿判决", "后仿结果", "原始证据"]
+    old_name = "上版" if prior_key == "previous" else "历史"
+    headers = ["工况", f"延迟 (ps) · {old_name} / 前仿 / 后仿", f"能量 (fJ) · {old_name} / 前仿 / 后仿", "后仿判决", "后仿结果", "原始证据"]
     details = validation_filter("post-pvt-cases", "54 个 PVT 工况及证据", rows, headers)
     return ('<h3>PVT · 54 组</h3>' + overview + '<details><summary>逐工况看延迟、能量及波形</summary>' + details + '</details>')
 
 
-def compared_offset_histogram(samples: list[dict]) -> str:
+def compared_offset_histogram(samples: list[dict], previous: bool = False) -> str:
     cohorts = [[sample[stage]["offset_mv"] for sample in samples if sample[stage]["offset_mv"] is not None]
-               for stage in ("pre", "post")]
+               for stage in ("previous" if previous else "pre", "post")]
     values = [value for cohort in cohorts for value in cohort]
     if not values:
         return ""
@@ -862,19 +870,23 @@ def compared_offset_histogram(samples: list[dict]) -> str:
         if abs(value) == 10:
             marks.append(f'<path d="M{px:.2f} 12 V{bottom}" stroke="#982938" stroke-dasharray="4 3"/>')
         marks.append(f'<text x="{px:.2f}" y="169" text-anchor="middle">{value:g}</text>')
-    return ('<figure class="figure"><figcaption>同尺寸前仿与后仿的输入等效失调</figcaption>'
+    left_label = "上版 RC 后仿" if previous else "最终尺寸原理图"
+    return ('<figure class="figure"><figcaption>输入等效失调对照</figcaption>'
             '<div class="plot-wrap" tabindex="0" role="region" aria-label="失调直方图">'
-            '<svg class="plot" viewBox="0 0 850 198" role="img" aria-label="同尺寸前仿和后仿的失调分布，虚线为正负 10 mV">'
+            '<svg class="plot" viewBox="0 0 850 198" role="img" aria-label="两组失调分布，虚线为正负 10 mV">'
             + "".join(marks) + '<text x="425" y="190" text-anchor="middle">输入等效失调 (mV)</text></svg></div>'
-            '<div class="chart-key"><span><i style="--color:#647d92"></i>最终尺寸原理图</span>'
+            f'<div class="chart-key"><span><i style="--color:#647d92"></i>{left_label}</span>'
             '<span><i style="--color:#0c7869"></i>最终 RC 后仿</span></div></figure>')
 
 
 def mismatch_waveform(example: dict | None) -> str:
     if not example:
         return ""
-    title = f'Seed {example["seed"]} · {example["dvin_mv"]:+g} mV · 后仿误判'
-    stages = (("pre", "#647d92", "最终尺寸原理图"), ("post", "#982938", "最终 RC 后仿"))
+    recovered = example.get("kind") == "recovered"
+    result_label = "判决已恢复" if recovered else "后仿误判"
+    title = f'Seed {example["seed"]} · {example["dvin_mv"]:+g} mV · {result_label}'
+    stages = (("pre", "#982938", "上版 RC 后仿"), ("post", "#0c7869", "本版 RC 后仿")) if recovered else (
+        ("pre", "#647d92", "最终尺寸原理图"), ("post", "#982938", "最终 RC 后仿"))
     low, high = -0.20, 7.85
     limit = max(1.8, *(abs(value) for key, _, _ in stages for _, value in example[key]["samples"]))
     x = lambda time: 54 + (time - low) * 748 / (high - low)
@@ -901,8 +913,13 @@ def mismatch_waveform(example: dict | None) -> str:
 
 def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
     summary = mc["summary"]
-    offsets = (("历史原理图", summary["historical"]), ("最终尺寸原理图", summary["pre"]["offset"]),
-               ("最终 RC 后仿", summary["post"]["offset"]))
+    previous = "previous" in summary
+    offsets = [("历史原理图", summary["historical"]), ("最终尺寸原理图", summary["pre"]["offset"]),
+               ("最终 RC 后仿", summary["post"]["offset"])]
+    if previous:
+        offsets.insert(1, ("上版 RC 后仿", summary["previous"]["offset"]))
+    revision = mc.get("revision")
+    changed_seeds = {key: {event["seed"] for event in revision[key]} for key in ("recovered", "regressed")} if revision else {}
     summary_rows = [("", [cell(label), cell(str(stats["count"])),
                           *(cell(validation_value(stats[key])) for key in ("mean_mv", "stdev_mv", "min_mv", "max_mv"))])
                     for label, stats in offsets]
@@ -911,6 +928,8 @@ def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
         pre, post = sample["pre"], sample["post"]
         checks = []
         stages = [("前仿", pre), ("后仿", post)]
+        if previous:
+            stages.insert(0, ("上版 RC", sample["previous"]))
         if "historical_direct" in sample:
             stages.insert(0, ("历史", sample["historical_direct"]))
         for name, stage in stages:
@@ -924,12 +943,19 @@ def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
                                 if post.get(key))
         link_group = (f'<details><summary>测量与证据</summary>{table(["测试", "判决", "结果", "延迟 (ps)", "能量 (fJ)", "原始证据"], checks, "固定输入复核")}'
                       f'<div class="evidence-links">{bracket_links}</div></details>')
-        values = [sample["historical_offset_mv"], pre["offset_mv"], post["offset_mv"]]
-        measurements.append((validation_class([post["negative"], post["positive"]]), [cell(str(sample["seed"]), cls="test-id"),
-                             *(cell(validation_value(value)) for value in values), cell(direct_decision(post["negative"])),
-                             cell(direct_decision(post["positive"])), cell(link_group)]))
-    columns = ["Seed", "历史失调 (mV)", "前仿失调 (mV)", "后仿失调 (mV)", "后仿 −10 mV", "后仿 +10 mV", "证据"]
-    checkers = validation_filter("post-mc-seeds", "固定 Seed 与正负输入判决", measurements, columns)
+        reference_offset = sample["previous"]["offset_mv"] if previous else sample["historical_offset_mv"]
+        values = [reference_offset, pre["offset_mv"], post["offset_mv"]]
+        decisions = [direct_decision(post[key]) for key in ("negative", "positive")]
+        if previous:
+            decisions = [f'{direct_decision(sample["previous"][key])} → {decision}'
+                         for key, decision in zip(("negative", "positive"), decisions, strict=True)]
+        classifications = [validation_class([post["negative"], post["positive"]])]
+        classifications.extend(key for key, seeds in changed_seeds.items() if sample["seed"] in seeds)
+        measurements.append((" ".join(classifications), [cell(str(sample["seed"]), cls="test-id"),
+                             *(cell(validation_value(value)) for value in values), *(cell(decision) for decision in decisions), cell(link_group)]))
+    columns = ["Seed", "上版失调 (mV)" if previous else "历史失调 (mV)", "前仿失调 (mV)", "后仿失调 (mV)",
+               "−10 mV · 上版 → 本版" if previous else "后仿 −10 mV", "+10 mV · 上版 → 本版" if previous else "后仿 +10 mV", "证据"]
+    checkers = validation_filter("post-mc-seeds", "固定 Seed 与正负输入判决", measurements, columns, revision=previous)
     before, after = summary["pre"], summary["post"]
     historic = summary.get("historical_direct")
     initial = f'历史原理图 {historic["both_correct"]}/32，' if historic else ""
@@ -938,6 +964,8 @@ def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
                    f'后仿 −10 mV 正确 {after["negative_correct"]}/32，'
                    f'+10 mV 正确 {after["positive_correct"]}/32。</p>')
     stages = [("最终尺寸原理图", before), ("最终 RC 后仿", after)]
+    if previous:
+        stages.insert(0, ("上版 RC 后仿", summary["previous"]))
     if "historical_direct" in summary:
         stages.insert(0, ("历史原理图复测", summary["historical_direct"]))
     run_rows = [("", [cell(label), cell(f'{stats["correct"]}/64'), cell(str(stats["wrong"])), cell(str(stats["unresolved"])),
@@ -946,19 +974,23 @@ def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
                 for label, stats in stages]
     run_table = table(["阶段", "判决正确", "误判", "未决", "预充失败", "全部指标通过", "最慢有效延迟 (ps)", "最高能量 (fJ)"],
                       run_rows, "正负 10 mV 实测汇总")
-    return ('<h3>Monte Carlo · 32 个固定 Seed</h3>' + description
+    changes = (f'<p class="muted">两版 RC 逐次配对，共恢复 {len(revision["recovered"])} 次判决，'
+               f'新增 {len(revision["regressed"])} 次功能异常。</p>') if revision else ""
+    return ('<h3>Monte Carlo · 32 个固定 Seed</h3>' + description + changes
             + run_table
             + table(["阶段", "有界样本", "均值 (mV)", "样本标准差 (mV)", "最小值 (mV)", "最大值 (mV)"], summary_rows, "失调统计")
-            + compared_offset_histogram(mc["samples"]) + mismatch_waveform(mc.get("example"))
+            + compared_offset_histogram(mc["samples"], previous) + mismatch_waveform(mc.get("example"))
             + '<details open><summary>逐 Seed 核对 ±10 mV</summary>' + checkers + '</details>')
 
 
 def final_characterization(data: dict, source: Path, output: Path) -> str:
     pvt, mc = data["pvt"], data["mismatch"]
     post_pvt, post_mc = pvt["summary"]["post"], mc["summary"]["post"]
+    before_mc = mc["summary"].get("previous")
+    wrong = f'{before_mc["wrong"]} → {post_mc["wrong"]}' if before_mc else f'{post_mc["wrong"]}/64'
     cards = (metric("PVT 后仿判决正确", f'{post_pvt["correct"]}/54'),
              metric("PVT 后仿全部指标通过", f'{post_pvt["pass"]}/54'),
-             metric("失配后仿实测误判", f'{post_mc["wrong"]}/64'),
+             metric("失配误判（各 64 次）", wrong),
              metric("失配后仿失调标准差", validation_value(post_mc["offset"]["stdev_mv"]), "mV"))
     return ('<section class="block method" id="post-layout"><h2>最终版 PVT 与器件失配</h2>'
             f'<p class="muted">每批同尺寸原理图与最终 RC 网表共用激励和模型。PVT 使用 {esc(pvt["provenance"]["ngspice_version"])}，'
