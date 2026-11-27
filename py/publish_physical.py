@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from hashlib import sha256
 import json
+from math import isclose
 from pathlib import Path
 import shutil
 import sys
@@ -70,7 +71,24 @@ def archive(source: Path, destination: Path) -> tuple[dict, Path, int]:
     return data, destination / original.name, len(inventory)
 
 
-def publish(source: Path, docs: Path, initial: Path | None = None) -> None:
+def check_energy_breakdown(analysis: dict, old: dict, new: dict) -> None:
+    before = {row["id"]: row for row in old["comparisons"]}
+    after = {row["id"]: row for row in new["comparisons"]}
+    rows = analysis["rows"]
+    if len(rows) != len(after) or {row["id"] for row in rows} != after.keys():
+        raise ValueError("The energy breakdown does not cover every paired result")
+    for row in rows:
+        for phase, cases in (("before", before), ("after", after)):
+            case = cases[row["id"]]
+            expected = case["post"]["energy_fj"]
+            split = row[phase]
+            if (any(row[field] != case[field] for field in CONDITIONS)
+                    or not isclose(split["total_fj"], expected, rel_tol=1e-7)
+                    or not isclose(split["evaluate_fj"] + split["recharge_fj"], expected, rel_tol=1e-7)):
+                raise ValueError(f"Mismatched phase energy for {row['id']} {phase}")
+
+
+def publish(source: Path, docs: Path, initial: Path | None = None, breakdown: Path | None = None) -> None:
     docs = docs.resolve()
     front = source_item(docs, "evidence/results.json")
     destination = docs / "physical-evidence"
@@ -84,9 +102,21 @@ def publish(source: Path, docs: Path, initial: Path | None = None) -> None:
                 raise ValueError(f"Layout revisions do not use matched conditions in {row['id']}")
         baseline = old_data, old_json
         count += initial_count
+    analysis = None
+    if breakdown is not None:
+        if baseline is None:
+            raise ValueError("Both layout archives are required for a paired energy breakdown")
+        phase_data = json.loads(breakdown.read_bytes())
+        check_energy_breakdown(phase_data, baseline[0], data)
+        analysis_file = destination / "energy-breakdown.json"
+        shutil.copyfile(breakdown, analysis_file)
+        with (destination / "SHA256SUMS").open("a", encoding="utf-8", newline="\n") as stream:
+            stream.write(f"{sha256(analysis_file.read_bytes()).hexdigest()}  {analysis_file.name}\n")
+        analysis = phase_data, analysis_file
+        count += 1
     index = docs / "index.html"
     preview = docs / "index.physical-check.html"
-    render(json.loads(front.read_bytes()), front, preview, physical=(data, physical_json), baseline=baseline)
+    render(json.loads(front.read_bytes()), front, preview, physical=(data, physical_json), baseline=baseline, analysis=analysis)
     links = ReportLinks()
     links.feed(preview.read_text(encoding="utf-8"))
     for path in links.local_files:
@@ -100,9 +130,10 @@ def main() -> int:
     parser.add_argument("source", type=Path, help="verified physical result directory")
     parser.add_argument("--docs", required=True, type=Path, help="existing front-end workbench docs directory")
     parser.add_argument("--baseline", type=Path, help="optional initial layout result directory")
+    parser.add_argument("--energy-breakdown", type=Path, help="measured phase energy comparison JSON")
     args = parser.parse_args()
     try:
-        publish(args.source, args.docs, args.baseline)
+        publish(args.source, args.docs, args.baseline, args.energy_breakdown)
     except (OSError, TypeError, ValueError, KeyError) as error:
         print(f"PHYSICAL_PUBLICATION_ERROR: {error}", file=sys.stderr)
         return 1

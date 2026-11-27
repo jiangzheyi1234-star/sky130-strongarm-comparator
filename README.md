@@ -8,7 +8,7 @@
 - [晶体管级原理图](docs/strongarm-schematic.svg) 和 [SPICE 网表](spice/strongarm.sp) 对应 11 只 MOS 的各端子连接。
 - [锁定工具链](toolchain.lock.json) 记录 ngspice、open_pdks 版本、下载源和 SHA-256。
 
-## 实测结果
+## 原理图级表征
 
 | 指标 | 结果 |
 | --- | --- |
@@ -18,13 +18,13 @@
 | PVT 最慢有效判决 | 365.26 ps，SS、1.62 V、−40 °C |
 | 局部失配输入阈值 | `tt_mm` 32 个固定 seed，样本均值 −1.33 mV，样本标准差 10.04 mV |
 
-标称数据使用 TT、1.8 V、27 °C、0.95 V 共模、±10 mV 输入差分及每侧 20 fF 负载。结果和原始波形对应。 [PVT 数据](docs/evidence/pvt.csv) · [失配数据](docs/evidence/monte_carlo.csv)
+标称数据使用 TT、1.8 V、27 °C、0.95 V 共模、±10 mV 输入差分及每侧 20 fF 负载。这批尺寸扫描、54 点 PVT 和局部失配数据对应初始原理图的选型。下节的节能版包含独立的版图和配对仿真。 [PVT 数据](docs/evidence/pvt.csv) · [失配数据](docs/evidence/monte_carlo.csv)
 
 ## 版图与后仿真
 
-完成 SKY130A 比较器版图和 GDS。Magic 全规则 DRC 为 **0 处违规**，Netgen LVS 唯一匹配 **11 个器件、10 个网络、7 个端口**。分布式寄生网表含 **165 个电阻、120 个非零电容**。在 ngspice 42 中用相同设置比较 TT、SS、FF 的正负输入共 6 组工况。
+在 FF 角，先对核心供电功率按时钟阶段积分。旧版两种输入极性的能量相差 50.68 fJ，其中 49.22 fJ 出现在评估阶段。将时钟干线移至 Metal4、收紧布线列间距并重新选取 MOS 宽度后，FF 后仿真能量由 **266.51 / 317.20 fJ** 降至 **219.74 / 235.46 fJ**。
 
-标称 TT 的前仿真延迟约 **234.4 ps**。紧凑版的正、负输入后仿真延迟分别为 **415.5 / 480.1 ps**，核心能量 **227.85 / 248.01 fJ**。缩小器件源漏扩散后，TT 两个方向的能量均回到 250 fJ 目标内。FF 两个方向的后仿真能量为 **266.51 / 317.20 fJ**，记录为 `ENERGY_FAIL`，FF 的差分判决和延迟检查通过。[版图流程与复跑](physical/README.md)
+Magic 全规则 DRC 为 **0 处违规**，Netgen LVS 唯一匹配 **11 个器件、10 个网络、7 个端口**。分布式寄生网表含 **165 个电阻、117 个非零电容**。ngspice 42 在相同激励下复测 TT、SS、FF 正负输入共 **6 组**，全部满足正确满摆幅判决、1.2 ns 延迟和 250 fJ 能量目标。最慢为 SS 负输入的 945.28 ps。 [节能版 SPICE 网表](spice/strongarm_eco.sp) · [版图流程与复跑](physical/README.md)
 
 ## 复跑
 

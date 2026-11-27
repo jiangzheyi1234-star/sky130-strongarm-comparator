@@ -14,9 +14,9 @@ Subcircuit pins:
 Circuit 1: strongarm                       |Circuit 2: strongarm                       
 -------------------------------------------|-------------------------------------------
 vdd                                        |vdd                                        
+clk                                        |clk                                        
 outp                                       |outp                                       
 outn                                       |outn                                       
-clk                                        |clk                                        
 vss                                        |vss                                        
 inn                                        |inn                                        
 inp                                        |inp                                        

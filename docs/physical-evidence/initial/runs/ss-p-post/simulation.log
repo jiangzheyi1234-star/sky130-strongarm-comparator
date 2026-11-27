@@ -45,7 +45,7 @@ xcmp.vdd.t1                               1.62
 xcmp.clk.t0                                  0
 xcmp.outn.t0                              1.62
 xcmp.vdd.t0                               1.62
-xcmp.vss.t1                        8.78304e-12
+xcmp.vss.t1                        8.77864e-12
 xcmp.clk.t2                                  0
 xcmp.tail.t0                          0.579488
 xcmp.vss.t0                        1.70759e-09
@@ -63,7 +63,7 @@ xcmp.vdd.t2                               1.62
 xcmp.vss.n1                        3.23981e-13
 xcmp.vss.n0                        8.07057e-12
 xcmp.vss.n3                        8.75194e-12
-xcmp.vss.n2                         8.9449e-12
+xcmp.vss.n2                        8.94489e-12
 xcmp.vss.n6                        4.13648e-11
 xcmp.vss.n5                        4.99207e-11
 xcmp.vss.n4                        5.26195e-11
@@ -82,13 +82,13 @@ xcmp.vss.n15                       6.05913e-10
 xcmp.vss.n16                       5.89142e-10
 xcmp.vss.n21                       4.35427e-11
 xcmp.vss.n22                       6.50429e-10
-xcmp.vss.n36                       1.37579e-09
+xcmp.vss.n36                       1.37578e-09
 xcmp.vss.n23                       5.16273e-11
 xcmp.vss.n24                       6.07265e-10
 xcmp.vss.n31                        1.0586e-09
 xcmp.vss.n25                       6.26076e-10
 xcmp.vss.n33                       1.16929e-09
-xcmp.vss.n30                       5.40612e-11
+xcmp.vss.n30                       5.40611e-11
 xcmp.vss.n32                       6.07685e-10
 xcmp.vss.n34                       6.26496e-10
 xcmp.vss.n35                       5.49017e-11
@@ -153,8 +153,8 @@ xcmp.clk.n3                                  0
 vclk#branch                                  0
 vinn#branch                                  0
 vinp#branch                                  0
-vsup#branch                       -1.14611e-11
+vsup#branch                       -1.14539e-11
 
 
-No. of Data Rows : 2456
+No. of Data Rows : 2448
 ngspice-42 done

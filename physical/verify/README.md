@@ -12,13 +12,13 @@ python3 physical/verify/run_physical.py \
 
 | 检查 | 执行逻辑与证据 |
 | --- | --- |
-| DRC | Magic 采用 SKY130A `drc(full)` 运行全单元规则检查，保留错误计数和执行日志。通过时导出 GDS。 |
-| LVS | Magic 生成无寄生的器件连接网表。参考网表由 `spice/strongarm.sp` 根据选型后的尺寸展开为 Netgen 可读的数值 W/L。独立核查 11 只器件的型号和 W/L，再用 SKY130A setup 比对连线与 7 个端口。 |
+| DRC | Magic 采用 SKY130A `drc(full)` 运行全单元规则检查，保留错误计数和执行日志。通过后导出 GDS，独立回读并复查全规则 DRC。 |
+| LVS | Magic 生成无寄生的器件连接网表。默认将节能版 `spice/strongarm_eco.sp` 展开为 Netgen 可读的参考。独立核查器件的型号和 W/L，再用 SKY130A setup 比对连线与 7 个端口。 |
 | PEX | Magic 开启衬底电容、耦合电容和分布式路线电阻提取，保留最终网表和 `.res.ext` 电阻网络。器件的扩散结面积与周长保留在 MOS 参数中。零值电容占位符单独计数。 |
 | 后仿真 | 相同 ngspice 可执行文件、模型工艺角、电源、温度、输入差分、时钟及每侧 20 fF 负载分别运行原理图和 RC 网表。脚本沿用前仿真的延迟、能量和摆幅测量方法，并保留实际判定。 |
 
-默认比较 TT、1.8 V、27 °C 下的正负 10 mV。启用 `--extended` 后再测 SS、1.62 V、−40 °C 及 FF、1.89 V、85 °C 的两种极性。相同的 1.2 ns 延迟与 250 fJ 核心能量门限用于各组前后仿真。
+默认比较 TT、1.8 V、27 °C 下的正负 10 mV。启用 `--extended` 后再测 SS、1.62 V、−40 °C 及 FF、1.89 V、85 °C 的两种极性。相同的 1.2 ns 延迟与 250 fJ 核心能量门限用于各组前后仿真。复跑以前的布局时，指定相应的 `--layout` 和 `--design baseline`，此时使用原始 `spice/strongarm.sp` 及原布局尺寸。
 
-归档结果使用 Magic 8.3.708、Netgen 1.5.133 和 ngspice 42。脚本退出码 `0` 表示全部检查与指定仿真工况通过，`1` 表示 DRC/LVS 等物理检查未通过，`2` 表示运行错误，`3` 表示证据已生成而至少一条前后仿真触及性能门限。归档的 `--extended` 结果保留 FF 两条能量超限。
+归档结果使用 Magic 8.3.708、Netgen 1.5.133 和 ngspice 42。脚本退出码 `0` 表示全部检查与指定仿真工况通过，`1` 表示 DRC/LVS 等物理检查未通过，`2` 表示运行错误，`3` 表示证据已生成而至少一条前后仿真触及性能门限。旧版归档保留 FF 两条能量超限，优化版六条均通过。
 
 `physical.json` 保存可绘制数据，`SHA256SUMS` 记录归档文件的字节。`drc.rpt`、`lvs.rpt`、`strongarm.res.ext`、`strongarm.pex.spice` 和各运行的波形、网表及日志可用于复核。DRC/LVS 的通过状态描述物理检查，仿真状态按各工况的原始测量判定。 [Magic RC 提取说明](https://www.opencircuitdesign.com/magic/howto.html)

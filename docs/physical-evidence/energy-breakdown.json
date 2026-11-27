@@ -1,0 +1,203 @@
+{
+  "rows": [
+    {
+      "id": "tt-p",
+      "corner": "tt",
+      "vdd_v": 1.8,
+      "temp_c": 27,
+      "dvin_mv": 10.0,
+      "vcm_v": 0.95,
+      "load_ff": 20,
+      "before": {
+        "corner": "tt",
+        "vdd_v": 1.8,
+        "temp_c": 27,
+        "dvin_mv": 10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 80.8564108688282,
+        "recharge_fj": 146.9893602222946,
+        "total_fj": 227.8457710911217,
+        "clock_fall_ns": 33.15
+      },
+      "after": {
+        "corner": "tt",
+        "vdd_v": 1.8,
+        "temp_c": 27,
+        "dvin_mv": 10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 64.7945420205727,
+        "recharge_fj": 123.0197154440597,
+        "total_fj": 187.8142574646324,
+        "clock_fall_ns": 33.15
+      }
+    },
+    {
+      "id": "tt-n",
+      "corner": "tt",
+      "vdd_v": 1.8,
+      "temp_c": 27,
+      "dvin_mv": -10.0,
+      "vcm_v": 0.95,
+      "load_ff": 20,
+      "before": {
+        "corner": "tt",
+        "vdd_v": 1.8,
+        "temp_c": 27,
+        "dvin_mv": -10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 99.69009109391553,
+        "recharge_fj": 148.31649333080694,
+        "total_fj": 248.00658442472132,
+        "clock_fall_ns": 33.15
+      },
+      "after": {
+        "corner": "tt",
+        "vdd_v": 1.8,
+        "temp_c": 27,
+        "dvin_mv": -10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 72.50250624153395,
+        "recharge_fj": 123.09723802568004,
+        "total_fj": 195.5997442672134,
+        "clock_fall_ns": 33.150000000000006
+      }
+    },
+    {
+      "id": "ss-p",
+      "corner": "ss",
+      "vdd_v": 1.62,
+      "temp_c": -40,
+      "dvin_mv": 10.0,
+      "vcm_v": 0.95,
+      "load_ff": 20,
+      "before": {
+        "corner": "ss",
+        "vdd_v": 1.62,
+        "temp_c": -40,
+        "dvin_mv": 10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 56.76630724339325,
+        "recharge_fj": 122.14052155231789,
+        "total_fj": 178.90682879571028,
+        "clock_fall_ns": 33.15
+      },
+      "after": {
+        "corner": "ss",
+        "vdd_v": 1.62,
+        "temp_c": -40,
+        "dvin_mv": 10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 44.78473050971392,
+        "recharge_fj": 101.34198133036745,
+        "total_fj": 146.12671184008096,
+        "clock_fall_ns": 33.15
+      }
+    },
+    {
+      "id": "ss-n",
+      "corner": "ss",
+      "vdd_v": 1.62,
+      "temp_c": -40,
+      "dvin_mv": -10.0,
+      "vcm_v": 0.95,
+      "load_ff": 20,
+      "before": {
+        "corner": "ss",
+        "vdd_v": 1.62,
+        "temp_c": -40,
+        "dvin_mv": -10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 65.64139347683745,
+        "recharge_fj": 123.23255625292863,
+        "total_fj": 188.87394972976526,
+        "clock_fall_ns": 33.15
+      },
+      "after": {
+        "corner": "ss",
+        "vdd_v": 1.62,
+        "temp_c": -40,
+        "dvin_mv": -10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 48.96316284651529,
+        "recharge_fj": 101.40830886144481,
+        "total_fj": 150.3714717079597,
+        "clock_fall_ns": 33.15
+      }
+    },
+    {
+      "id": "ff-p",
+      "corner": "ff",
+      "vdd_v": 1.89,
+      "temp_c": 85,
+      "dvin_mv": 10.0,
+      "vcm_v": 0.95,
+      "load_ff": 20,
+      "before": {
+        "corner": "ff",
+        "vdd_v": 1.89,
+        "temp_c": 85,
+        "dvin_mv": 10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 109.29018411861524,
+        "recharge_fj": 157.22156368038873,
+        "total_fj": 266.5117477990027,
+        "clock_fall_ns": 33.15
+      },
+      "after": {
+        "corner": "ff",
+        "vdd_v": 1.89,
+        "temp_c": 85,
+        "dvin_mv": 10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 87.04150841184348,
+        "recharge_fj": 132.70328585368094,
+        "total_fj": 219.7447942655238,
+        "clock_fall_ns": 33.150000000000006
+      }
+    },
+    {
+      "id": "ff-n",
+      "corner": "ff",
+      "vdd_v": 1.89,
+      "temp_c": 85,
+      "dvin_mv": -10.0,
+      "vcm_v": 0.95,
+      "load_ff": 20,
+      "before": {
+        "corner": "ff",
+        "vdd_v": 1.89,
+        "temp_c": 85,
+        "dvin_mv": -10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 158.5145419097008,
+        "recharge_fj": 158.6807614414766,
+        "total_fj": 317.19530335117605,
+        "clock_fall_ns": 33.150000000000006
+      },
+      "after": {
+        "corner": "ff",
+        "vdd_v": 1.89,
+        "temp_c": 85,
+        "dvin_mv": -10.0,
+        "vcm_v": 0.95,
+        "load_ff": 20,
+        "evaluate_fj": 102.65933728372497,
+        "recharge_fj": 132.79995079221203,
+        "total_fj": 235.45928807593634,
+        "clock_fall_ns": 33.15
+      }
+    }
+  ],
+  "method": "Integrate signed core supply power between consecutive rising CLK 50% crossings. Split the period at the intervening falling CLK 50% crossing."
+}

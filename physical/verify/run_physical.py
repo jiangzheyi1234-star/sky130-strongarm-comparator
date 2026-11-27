@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
+from collections import Counter
+from dataclasses import asdict, dataclass
 import hashlib
 import math
 import os
@@ -13,6 +14,7 @@ import re
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -23,9 +25,19 @@ from characterize import (BAD_LOG, COLUMNS, Case, Trace, deck, measure, read_tra
 
 TOP = "strongarm"
 PORTS = ("inp", "inn", "clk", "outp", "outn", "vdd", "vss")
-WIN = 4.0
-WTAIL = 4.5
-WDELTA = 0.0
+
+
+@dataclass(frozen=True)
+class PhysicalDesign:
+    schematic: str
+    win_um: float
+    wtail_um: float
+
+
+DESIGNS = {
+    "energy": PhysicalDesign("strongarm_eco.sp", 2.8, 2.35),
+    "baseline": PhysicalDesign("strongarm.sp", 4.0, 4.5),
+}
 
 
 def file_digest(path: Path) -> str:
@@ -49,16 +61,16 @@ def spice_statements(text: str):
         yield statement
 
 
-def schematic_lvs(source: Path, destination: Path) -> None:
+def schematic_lvs(source: Path, destination: Path, design: PhysicalDesign) -> None:
     """Resolve the measured schematic instances into Netgen-readable dimensions."""
     entries = list(spice_statements(source.read_text(encoding="utf-8")))
     header = entries[0].split()
     if header[:2] != [".subckt", TOP] or tuple(header[2:9]) != PORTS or header[9] != "params:":
         raise ValueError("source subcircuit declaration differs from the characterization")
     params = {key: float(value) for key, value in (item.split("=", 1) for item in header[10:])}
-    params.update(win=WIN, wtail=WTAIL, wdelta=WDELTA)
-    params.update({"win+wdelta/2": WIN + WDELTA / 2, "win-wdelta/2": WIN - WDELTA / 2})
-    circuit = ["* LVS reference derived from spice/strongarm.sp at measured dimensions",
+    params.update(win=design.win_um, wtail=design.wtail_um, wdelta=0.0)
+    params.update({"win+wdelta/2": design.win_um, "win-wdelta/2": design.win_um})
+    circuit = [f"* LVS reference derived from spice/{design.schematic} at measured dimensions",
                f".subckt {TOP} {' '.join(PORTS)}"]
     for entry in entries[1:-1]:
         if not entry.lower().startswith("x"):
@@ -78,24 +90,28 @@ def ngspice_size(value: str) -> float:
     return float(match[1]) * multipliers[match[2].lower() if match[2] is not None else None]
 
 
-def extracted_inventory(path: Path, expected_rc: bool) -> dict:
-    statements = list(spice_statements(path.read_text(encoding="ascii")))
-    declarations = [row.lower().split() for row in statements if row.lower().startswith(".subckt ")]
-    if declarations != [[".subckt", TOP, *PORTS]]:
-        raise ValueError(f"unexpected extracted subcircuit or pin order: {declarations}")
-    mosfet = [row.split() for row in statements if row.startswith(("x", "X"))]
-    sizes = {}
-    for instance in mosfet:
+def device_inventory(statements, path: Path, expect_junctions: bool = False) -> Counter:
+    sizes = Counter()
+    for row in statements:
+        if not row.startswith(("x", "X")):
+            continue
+        instance = row.split()
         if instance[5] not in {f"sky130_fd_pr__{name}_01v8" for name in ("nfet", "pfet")}:
             raise ValueError(f"unexpected model {instance[5]} in {path.name}")
         params = dict(arg.lower().split("=", 1) for arg in instance[6:] if "=" in arg)
         key = (instance[5], round(ngspice_size(params["w"]), 6), round(ngspice_size(params["l"]), 6))
-        sizes[key] = sizes.get(key, 0) + 1
-        if expected_rc and any(ngspice_size(params.get(key, "0")) <= 0 for key in ("ad", "as", "pd", "ps")):
+        sizes[key] += 1
+        if expect_junctions and any(ngspice_size(params.get(key, "0")) <= 0 for key in ("ad", "as", "pd", "ps")):
             raise ValueError(f"missing device junction geometry for {instance[0]}")
-    expected = {("sky130_fd_pr__nfet_01v8", WIN, 0.18): 2, ("sky130_fd_pr__nfet_01v8", WTAIL, 0.15): 1,
-                ("sky130_fd_pr__nfet_01v8", 1.5, 0.15): 2, ("sky130_fd_pr__pfet_01v8", 1.8, 0.15): 2,
-                ("sky130_fd_pr__pfet_01v8", 1.2, 0.15): 4}
+    return sizes
+
+
+def extracted_inventory(path: Path, expected: Counter, *, expected_rc: bool) -> dict:
+    statements = list(spice_statements(path.read_text(encoding="ascii")))
+    declarations = [row.lower().split() for row in statements if row.lower().startswith(".subckt ")]
+    if declarations != [[".subckt", TOP, *PORTS]]:
+        raise ValueError(f"unexpected extracted subcircuit or pin order: {declarations}")
+    sizes = device_inventory(statements, path, expect_junctions=expected_rc)
     if sizes != expected:
         raise ValueError(f"unexpected model geometry in {path.name}: {sizes}")
     resistors = [ngspice_size(row.split()[3]) for row in statements if row.startswith(("r", "R"))]
@@ -108,7 +124,7 @@ def extracted_inventory(path: Path, expected_rc: bool) -> dict:
     active_capacitors = sum(value > 0 for value in capacitors)
     if expected_rc and not active_capacitors:
         raise ValueError("netlist contains only zero-valued capacitances")
-    return {"devices": len(mosfet), "resistors": len(resistors), "capacitors": active_capacitors,
+    return {"devices": sum(sizes.values()), "resistors": len(resistors), "capacitors": active_capacitors,
             "zero_capacitors": len(capacitors) - active_capacitors,
             "largest_resistor_ohm": max(resistors, default=None),
             "largest_capacitor_ff": max(capacitors) * 1e15 if capacitors else None}
@@ -132,7 +148,9 @@ def netgen_pass(path: Path) -> bool:
 
 def seal_output(out: Path, result: dict, pdk: Path) -> None:
     """Record publishable, hash-checked evidence without absolute host paths."""
-    for name in ("magic.log", "netgen.log", "pex.log", "drc.rpt", "lvs.rpt"):
+    for name in ("magic.log", "netgen.log", "pex.log", "drc.rpt", "lvs.rpt", result["layout"].get("gds_drc_url")):
+        if name is None:
+            continue
         log = out / name
         text = log.read_text(encoding="utf-8")
         portable = text.replace(str(pdk), "<PDK_ROOT>/sky130A").replace(str(ROOT), "<WORKSPACE>")
@@ -148,12 +166,26 @@ def seal_output(out: Path, result: dict, pdk: Path) -> None:
     files = [out / name for name in ("physical.json", "strongarm.mag", "strongarm.gds", "drc.rpt", "magic.log",
              "lvs.rpt", "netgen.log", "schematic.lvs.spice", "layout.lvs.spice", "pex.log", "strongarm.res.ext",
              "strongarm.pex.spice", "netlist/strongarm.sp")]
-    files += [out / result["layout"][key] for key in ("svg_url", "generator_url") if key in result["layout"]]
+    files += [out / result["layout"][key] for key in ("svg_url", "generator_url", "gds_drc_url") if key in result["layout"]]
     for pair in result["comparisons"]:
         for side in ("pre", "post"):
             files.extend(out / pair[side][key] for key in ("trace_url", "log_url", "deck_url"))
     (out / "SHA256SUMS").write_text("".join(f"{file_digest(path)}  {path.relative_to(out).as_posix()}\n"
                                           for path in sorted(files)), encoding="ascii", newline="\n")
+
+
+def verify_gds(out: Path, magic: list[str], env: dict) -> dict:
+    """Read the emitted stream in an empty cell directory and repeat full DRC."""
+    gds_environment = {key: value for key, value in env.items() if key != "STRONGARM_GDS"}
+    gds_environment["STRONGARM_GDS_IN"] = "../strongarm.gds"
+    log = out / "gds-drc.log"
+    with TemporaryDirectory(dir=out) as scratch:
+        report = run_command(magic, Path(scratch), str(log), env=gds_environment,
+                             input_text=(ROOT / "physical/layout/drc.tcl").read_text())
+    if not all(re.search(rf"^{value}$", report, re.M) for value in
+               ("DRC_LAYOUT strongarm", r"DRC_STYLE drc\(full\)", "DRC_VIOLATIONS 0")):
+        raise ValueError(f"could not confirm independent full-rule GDS read-back DRC: {log}")
+    return {"gds_drc_url": log.name, "gds_drc_violations": 0}
 
 
 def read_external_trace(path: Path) -> Trace:
@@ -206,7 +238,7 @@ def external_waveform(row: dict, trace: Trace, title: str) -> dict:
             **{key: row[key] for key in ("vdd_v", "clock_cross_ns", "decision_cross_ns", "log_url", "trace_url", "deck_url")}}
 
 
-def run_case_pairs(args, output: Path, post_layout: Path, executable: Path):
+def run_case_pairs(args, output: Path, post_layout: Path, executable: Path, design: PhysicalDesign):
     netlist_text = post_layout.read_text(encoding="ascii").lower()
     internal = all(re.search(rf"\s{node}(?=\s|$)", netlist_text) for node in ("dinp", "dinn"))
     conditions = [("tt", 1.8, 27)]
@@ -218,7 +250,7 @@ def run_case_pairs(args, output: Path, post_layout: Path, executable: Path):
         for sign, dvin in (("p", 10.0), ("n", -10.0)):
             point = f"{corner}-{sign}"
             common = {"corner": corner, "vdd_v": supply, "temp_c": temp, "dvin_mv": dvin,
-                      "win_um": WIN, "wtail_um": WTAIL}
+                      "win_um": design.win_um, "wtail_um": design.wtail_um}
             before = simulate(Case(f"{point}-pre", **common), executable, args.models, output)
             after, trace = simulate_pex(Case(f"{point}-post", **common), executable, args.models, output,
                                         post_layout, internal)
@@ -237,7 +269,9 @@ def run_pipeline(args) -> dict:
     args.models = args.models.resolve()
     out = args.out.resolve()
     layout = args.layout.resolve()
-    for name in (magicrc, netgen_setup, args.models, layout):
+    design = DESIGNS[args.design]
+    schematic = ROOT / "spice" / design.schematic
+    for name in (magicrc, netgen_setup, args.models, layout, schematic):
         if not name.is_file():
             raise ValueError(f"missing physical prerequisite: {name}")
     commands = {name: shutil.which(getattr(args, name)) for name in ("magic", "netgen", "ngspice")}
@@ -247,8 +281,12 @@ def run_pipeline(args) -> dict:
     out.mkdir(parents=True, exist_ok=False)
     shutil.copyfile(layout, out / "strongarm.mag")
     (out / "netlist").mkdir()
-    shutil.copyfile(ROOT / "spice/strongarm.sp", out / "netlist/strongarm.sp")
-    schematic_lvs(out / "netlist/strongarm.sp", out / "schematic.lvs.spice")
+    schematic_snapshot = out / "netlist/strongarm.sp"
+    schematic_reference = out / "schematic.lvs.spice"
+    shutil.copyfile(schematic, schematic_snapshot)
+    schematic_lvs(schematic_snapshot, schematic_reference, design)
+    expected_sizes = device_inventory(spice_statements(schematic_reference.read_text(encoding="ascii")),
+                                      schematic_reference)
     env = {**os.environ, "PDK": "sky130A", "PDK_ROOT": str(pdk.parent), "MAGTYPE": "mag", "LC_ALL": "C.UTF-8"}
     magic = [commands["magic"], "-dnull", "-noconsole", "-rcfile", str(magicrc)]
     run_command(magic, out, "magic.log", env=env, input_text=(HERE / "magic.tcl").read_text())
@@ -258,7 +296,9 @@ def run_pipeline(args) -> dict:
     if match is None or style is None or "full" not in style[1]:
         raise ValueError("could not confirm the full SKY130 DRC count")
     violations = int(match[1])
-    result = {"layout": {"top": TOP, "mag_url": "strongarm.mag", "mag_sha256": file_digest(out / "strongarm.mag")},
+    result = {"layout": {"top": TOP, "mag_url": "strongarm.mag", "mag_sha256": file_digest(out / "strongarm.mag"),
+                         "design": args.design, "schematic_source": schematic.relative_to(ROOT).as_posix(),
+                         "schematic_url": "netlist/strongarm.sp", "schematic_sha256": file_digest(schematic_snapshot)},
               "drc": {"status": "PASS" if not violations else "FAIL", "violations": violations, "style": style[1],
                       "log_url": "magic.log", "report_url": "drc.rpt"},
               "lvs": {"status": "NOT_RUN"}, "pex": {"status": "NOT_RUN"},
@@ -273,7 +313,8 @@ def run_pipeline(args) -> dict:
         return result
     if (out / "strongarm.gds").is_file():
         result["layout"].update(gds_url="strongarm.gds", gds_sha256=file_digest(out / "strongarm.gds"))
-    inventory = extracted_inventory(out / "layout.lvs.spice", expected_rc=False)
+        result["layout"].update(verify_gds(out, magic, env))
+    inventory = extracted_inventory(out / "layout.lvs.spice", expected_sizes, expected_rc=False)
 
     # Quote the pair inside one argv entry per design, as required by Netgen's Tcl wrapper.
     run_command([commands["netgen"], "-batch", "lvs", "schematic.lvs.spice strongarm", "layout.lvs.spice strongarm",
@@ -288,13 +329,13 @@ def run_pipeline(args) -> dict:
 
     run_command(magic, out, "pex.log", env=env, input_text=(HERE / "pex.tcl").read_text())
     parasitics = out / "strongarm.pex.spice"
-    inventory = extracted_inventory(parasitics, expected_rc=True)
+    inventory = extracted_inventory(parasitics, expected_sizes, expected_rc=True)
     if not (out / "strongarm.res.ext").is_file():
         raise ValueError("Magic did not produce the detailed resistance extraction intermediate")
     result["pex"] = {"status": "PASS", "method": "Magic ext2spice and extresist distributed RC",
                      **inventory, "log_url": "pex.log", "netlist_url": parasitics.name}
     write_json(out / "physical.json", result)
-    result["comparisons"], result["waveforms"] = run_case_pairs(args, out, parasitics, Path(commands["ngspice"]))
+    result["comparisons"], result["waveforms"] = run_case_pairs(args, out, parasitics, Path(commands["ngspice"]), design)
     seal_output(out, result, pdk)
     return result
 
@@ -302,6 +343,7 @@ def run_pipeline(args) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--layout", type=Path, default=ROOT / "physical/layout/strongarm.mag")
+    parser.add_argument("--design", choices=DESIGNS, default="energy", help="match the ECO or a baseline layout")
     parser.add_argument("--pdk", type=Path, required=True, help="installed SKY130A PDK root")
     parser.add_argument("--models", type=Path, default=ROOT / ".tools/sky130-comparator.lib.spice")
     parser.add_argument("--magic", default="magic")

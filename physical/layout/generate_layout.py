@@ -5,26 +5,29 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from html import escape
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent
 GRID_NM = 5
-ACTIVE_REACH_NM = {"compact": 450, "wide": 1130}
+ACTIVE_REACH_NM = {"energy": 430, "compact": 450, "wide": 1130}
+BASELINE_PITCH_NM = 3000
+ENERGY_PITCH_NM = 2000
+CLOCK_STACK_CLEARANCE_NM = 955
 PORTS = ("inp", "inn", "clk", "outp", "outn", "vdd", "vss")
 LAYERS = (
     "nwell", "nmos", "pmos", "ndiff", "pdiff", "nsubdiff", "psubdiff",
     "poly", "ndiffc", "pdiffc", "nsubdiffcont", "psubdiffcont", "polycont",
-    "locali", "viali", "metal1", "via1", "metal2", "via2", "metal3",
+    "locali", "viali", "metal1", "via1", "metal2", "via2", "metal3", "via3", "metal4",
 )
 ACTIVE_CONTACTS = ("ndiffc", "pdiffc", "nsubdiffcont", "psubdiffcont", "polycont")
 CONTACT_ON_LAYER = {
     "ndiff": ("ndiffc",), "pdiff": ("pdiffc",), "nsubdiff": ("nsubdiffcont",),
     "psubdiff": ("psubdiffcont",), "poly": ("polycont",),
     "locali": (*ACTIVE_CONTACTS, "viali"), "metal1": ("viali", "via1"),
-    "metal2": ("via1", "via2"), "metal3": ("via2",),
+    "metal2": ("via1", "via2"), "metal3": ("via2", "via3"), "metal4": ("via3",),
 }
 TRACKS = {
     "vss": -3600, "inp": 1300, "inn": 1300, "tail": 4300,
@@ -37,6 +40,7 @@ COLORS = {
     "psubdiff": ("#6c7060", 0.80), "poly": ("#a2554d", 0.85), "locali": ("#718d9e", 0.72),
     "metal1": ("#6078b0", 0.73), "metal2": ("#246d86", 0.53), "metal3": ("#bb8040", 0.68),
     "via1": ("#253754", 0.83), "via2": ("#4a3932", 0.90), "viali": ("#526272", 0.78),
+    "via3": ("#87196a", 0.86), "metal4": ("#925087", 0.72),
 }
 
 
@@ -92,10 +96,18 @@ DEVICES = (
     Device("XROP", "p", 15000, 8900, 1200, 150, "outp", "clk", "vdd"),
 )
 
+ENERGY_WIDTH_NM = {
+    "XTAIL": 2350, "XINP": 2800, "XINN": 2800, "XNL": 1200, "XNR": 1200,
+    "XPL": 550, "XPR": 550, "XRIP": 500, "XRIN": 500, "XRON": 500, "XROP": 500,
+}
+ENERGY_ROW_NM = {"XPL": 10100, "XPR": 10100, "XRON": 9350, "XROP": 9350}
+
 
 class Layout:
-    def __init__(self, active_reach: int) -> None:
+    def __init__(self, active_reach: int, devices: tuple[Device, ...] = DEVICES, *, clock_on_metal4: bool = False) -> None:
         self.active_reach = active_reach
+        self.devices = devices
+        self.clock_on_metal4 = clock_on_metal4
         self.shapes: dict[str, list[Rect]] = defaultdict(list)
         self.columns: dict[str, list[int]] = defaultdict(list)
         self.labels: dict[str, tuple[int, int]] = {}
@@ -109,13 +121,42 @@ class Layout:
         self.rect(layer, x - half, y - half, x + half, y + half)
 
     def lift(self, net: str, x: int, y: int) -> None:
+        if self.clock_on_metal4 and net == "clk":
+            self.lift_clock(x, y)
+            return
         track = TRACKS[net]
         if abs(y - track) < 315:
             raise ValueError(f"Vias for {net} overlap at ({x}, {y})")
         self.square("via1", x, y, 130)
         self.square("via2", x, track, 140)
-        self.rect("metal2", x - 200, min(y, track) - 205, x + 200, max(y, track) + 205)
+        if self.clock_on_metal4 and net not in ("vdd", "vss") and abs(y - track) >= 600:
+            # Preserve via enclosures while reducing capacitance along signal branches.
+            self.square("metal2", x, y, 180)
+            self.square("metal2", x, track, 190)
+            self.rect("metal2", x - 100, min(y, track), x + 100, max(y, track))
+        else:
+            self.rect("metal2", x - 200, min(y, track) - 205, x + 200, max(y, track) + 205)
         self.columns[net].append(x)
+
+    def lift_clock(self, x: int, y: int) -> None:
+        # Keep each M1-to-M4 stack clear of the signal and supply tracks on M3.
+        tracks = {track for net, track in TRACKS.items() if net != "clk"}
+        stack_y = next(candidate for distance in range(0, 11000, GRID_NM)
+                       for candidate in (y - distance, y + distance)
+                       if all(abs(candidate - track) >= CLOCK_STACK_CLEARANCE_NM for track in tracks))
+        if y != stack_y:
+            self.rect("metal1", x - 220, min(y, stack_y) - 220, x + 220, max(y, stack_y) + 220)
+        self.square("via1", x, stack_y, 130)
+        self.square("via2", x, stack_y, 140)
+        self.square("via3", x, stack_y, 160)
+        self.square("metal2", x, stack_y, 230)
+        self.square("metal3", x, stack_y, 250)
+        track = TRACKS["clk"]
+        self.rect("metal4", x - 170, min(stack_y, track) - 170, x + 170, max(stack_y, track) + 170)
+        self.columns["clk"].append(x)
+
+    def bus_layer(self, net: str) -> str:
+        return "metal4" if self.clock_on_metal4 and net == "clk" else "metal3"
 
     def diffusion_contact(self, net: str, layer: str, x: int, y: int, half: int, landing: int,
                           cut_x: int | None = None) -> None:
@@ -125,7 +166,8 @@ class Layout:
         positions = [y + row * 400 for row in range(-rows, rows + 1)]
         for yy in positions:
             self.square(layer, cut_x, yy, 85)
-        mcon_positions = [yy + 200 for yy in (positions if cut_x == x else positions[1::3])]
+        contact_rows = positions if cut_x == x else (positions[1::3] or positions)
+        mcon_positions = [yy + 200 for yy in contact_rows]
         for yy in mcon_positions:
             self.square("viali", x, yy, 85)
         self.rect("locali", cut_x - 200, positions[0] - 195, cut_x + 200,
@@ -174,8 +216,13 @@ class Layout:
             track = TRACKS[net]
             half = 385 if net in ("vdd", "vss") else 220
             extension = 570 if net in PORTS else 275
-            self.rect("metal3", left - extension, track - half, right + extension, track + half)
-            # Pin labels are deliberately away from the M2/M3 vias.
+            if self.clock_on_metal4:
+                if net not in ("vdd", "vss"):
+                    half = 170 if net == "clk" else 165
+                if net in PORTS:
+                    extension = 430
+            self.rect(self.bus_layer(net), left - extension, track - half, right + extension, track + half)
+            # Keep the pin labels away from the local via stacks.
             self.labels[net] = (left - extension + 160, track)
 
     def plane_rectangles(self, layer: str) -> list[Rect]:
@@ -198,7 +245,7 @@ class Layout:
         for index, name in enumerate(names, start=1):
             x, y = self.labels[name]
             placement = Rect(x - 45, y - 45, x + 45, y + 45).mag()
-            lines.append(f"rlabel metal3 {placement} 0 {name}")
+            lines.append(f"rlabel {self.bus_layer(name)} {placement} 0 {name}")
             if name in PORTS:
                 lines.append(f"port {index} nsew")
         lines.append("<< end >>")
@@ -228,7 +275,7 @@ class Layout:
                                f'width="{(rect.x1 - rect.x0) * scale:.2f}" height="{(rect.y1 - rect.y0) * scale:.2f}"/>')
             content.append('</g>')
         content.append('<g font-size="11" text-anchor="middle" font-weight="600">')
-        for device in DEVICES:
+        for device in self.devices:
             x = xx(device.x)
             y = yy(device.y - device.width // 2 - 450)
             content.append(f'<rect x="{x - 19:.2f}" y="{y - 10:.2f}" width="38" height="13" rx="2" '
@@ -243,6 +290,8 @@ class Layout:
             content.append(f'<text x="{xx(x) + 26.5:.2f}" y="{yy(y) - 8:.2f}" font-size="11" font-weight="650" '
                            f'text-anchor="middle" fill="#ffffff">{escape(name.upper())}</text>')
         legend = ("nwell", "ndiff", "pdiff", "poly", "locali", "metal1", "metal2", "metal3", "via2")
+        if self.clock_on_metal4:
+            legend += ("metal4", "via3")
         content.append('<text x="1034" y="97" font-size="15" font-weight="650">Layers</text>')
         for index, layer in enumerate(legend):
             color, opacity = COLORS[layer]
@@ -258,15 +307,25 @@ class Layout:
         return "\n".join(content) + "\n"
 
 
-def build(active_reach: int) -> Layout:
-    layout = Layout(active_reach)
-    layout.rect("nwell", -17050, 8000, 17050, 14500)
-    for device in DEVICES:
+def build(active_reach: int, *, energy: bool = False) -> Layout:
+    pitch = ENERGY_PITCH_NM if energy else BASELINE_PITCH_NM
+    devices = DEVICES
+    if energy:
+        devices = tuple(replace(device, x=device.x // BASELINE_PITCH_NM * pitch,
+                                y=ENERGY_ROW_NM.get(device.name, device.y), width=ENERGY_WIDTH_NM[device.name])
+                        for device in devices)
+    layout = Layout(active_reach, devices, clock_on_metal4=energy)
+    well_edge = 5 * pitch + 2050
+    layout.rect("nwell", -well_edge, 8000, well_edge, 14500)
+    for device in devices:
         layout.transistor(device)
     for sign in (-1, 1):
-        layout.tap("n", "vdd", sign * 16200, 13400)
-        layout.tap("p", "vss", sign * 1245, 4700)
-        layout.tap("p", "vss", sign * 15900, 3850)
+        layout.tap("n", "vdd", sign * (5 * pitch + 1200), 13400)
+        if energy:
+            layout.tap("p", "vss", sign * 1250, -4150)
+        else:
+            layout.tap("p", "vss", sign * 1245, 4700)
+        layout.tap("p", "vss", sign * (5 * pitch + 900), 3850)
     layout.buses()
     return layout
 
@@ -275,10 +334,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "strongarm.mag")
     parser.add_argument("--preview", type=Path)
-    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="compact",
-                        help="select the final compact diffusion or the wider first clean layout")
+    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="energy",
+                        help="select the energy ECO or one of the two baseline layouts")
     args = parser.parse_args()
-    layout = build(ACTIVE_REACH_NM[args.variant])
+    layout = build(ACTIVE_REACH_NM[args.variant], energy=args.variant == "energy")
     args.out.write_text(layout.magic(), encoding="ascii", newline="\n")
     if args.preview is not None:
         args.preview.write_text(layout.svg(), encoding="utf-8", newline="\n")
