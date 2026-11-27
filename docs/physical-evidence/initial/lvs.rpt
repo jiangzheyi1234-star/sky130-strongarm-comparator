@@ -15,11 +15,11 @@ Circuit 1: strongarm                       |Circuit 2: strongarm
 -------------------------------------------|-------------------------------------------
 vdd                                        |vdd                                        
 clk                                        |clk                                        
-outp                                       |outp                                       
 outn                                       |outn                                       
+outp                                       |outp                                       
 vss                                        |vss                                        
-inn                                        |inn                                        
 inp                                        |inp                                        
+inn                                        |inn                                        
 ---------------------------------------------------------------------------------------
 Cell pin lists are equivalent.
 Device classes strongarm and strongarm are equivalent.

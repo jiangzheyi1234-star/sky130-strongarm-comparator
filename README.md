@@ -4,7 +4,7 @@
 
 - [在线仿真报告](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/) 可选择波形、查看 PVT 结果、比较尺寸并查看失配分布。克隆后也可离线打开 `docs/index.html`。
 - [版图与后仿真](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#physical) 可查看 GDS、DRC/LVS、RC 网表和共用时间轴的前后仿真波形。
-- [最终版 PVT 与失配](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#post-layout) 对照两版实际 RC 后仿、查看同尺寸原理图及筛选具体工况与 seed。
+- [最终版 PVT 与失配](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#post-layout) 对照两版实际 RC 后仿，按工况、原 seed 和独立 seed 查看日志、激励与波形。
 - [电路与测量说明](docs/design.md) 说明拓扑、工作阶段、尺寸选择和测量定义。
 - [晶体管级原理图](docs/strongarm-schematic.svg) 和 [SPICE 网表](spice/strongarm.sp) 对应 11 只 MOS 的各端子连接。
 - [锁定工具链](toolchain.lock.json) 记录 ngspice、open_pdks 版本、下载源和 SHA-256。
@@ -19,21 +19,30 @@
 | PVT 最慢有效判决 | 365.26 ps，SS、1.62 V、−40 °C |
 | 局部失配输入阈值 | `tt_mm` 32 个固定 seed，样本均值 −1.33 mV，样本标准差 10.04 mV |
 
-标称数据使用 TT、1.8 V、27 °C、0.95 V 共模、±10 mV 输入差分及每侧 20 fF 负载。这批尺寸扫描、54 点 PVT 和局部失配数据对应初始原理图的选型。下节的节能版包含独立的版图和配对仿真。 [PVT 数据](docs/evidence/pvt.csv) · [失配数据](docs/evidence/monte_carlo.csv)
+标称数据使用 TT、1.8 V、27 °C、0.95 V 共模、±10 mV 输入差分及每侧 20 fF 负载。这批尺寸扫描、54 点 PVT 和局部失配数据对应初始原理图的选型。下节展示实际版图及配对后仿。 [PVT 数据](docs/evidence/pvt.csv) · [失配数据](docs/evidence/monte_carlo.csv)
 
 ## 版图与后仿真
 
-在 FF 角，先对核心供电功率按时钟阶段积分。旧版两种输入极性的能量相差 50.68 fJ，其中 49.22 fJ 出现在评估阶段。将时钟干线移至 Metal4、收紧布线列间距并重新选取 MOS 宽度后，FF 后仿真能量由 **266.51 / 317.20 fJ** 降至 **219.74 / 235.46 fJ**。
+沿用 11 管 StrongARM。用分时钟阶段的供电积分定位 FF 能量超限，调整 Metal4 时钟布线和器件尺寸。随后对 ±10 mV 的误判做失配参数隔离，扩大输入对 W/L、接触边界、尾管和差分走线的实际版图搜索。
 
-节能版的 SS 负输入延迟上升到 945.28 ps。时序版将其恢复到 738.75 ps，随后用同尺寸、同 seed 的原理图和后仿区分随机失配和版图偏移。在原有 250 fJ 能量门限内，加大输入对的面积并调整尾管、再生管与预充管。SS 负输入延迟为 **728.78 ps**，FF 正、负输入能量为 **231.61 / 242.85 fJ**。
+| 代表工况（RC 后仿） | 上版 | 本版 |
+| --- | ---: | ---: |
+| SS · 1.62 V · −40 °C · −10 mV 延迟 | 728.78 ps | **720.02 ps** |
+| FF · 1.89 V · 85 °C · +10 mV 能量 | 231.61 fJ | **244.17 fJ** |
+| FF · 1.89 V · 85 °C · −10 mV 能量 | 242.85 fJ | **244.72 fJ** |
 
-最终版源版图与 GDS 回读均通过全规则 DRC，违规数为 **0**。Netgen LVS 唯一匹配 **11 个器件、10 个网络、7 个端口**，分布式寄生网表含 **165 个电阻、119 个非零电容**。 [最终版 SPICE 网表](spice/strongarm_robust.sp) · [版图流程与复跑](physical/README.md)
+源版图与 GDS 回读均为 **0 处 DRC 违规**，Netgen LVS 匹配 **11 个器件、10 个网络、7 个端口**，分布式 RC 网表含 **165 个电阻、120 个非零电容**。 [SPICE 网表](spice/strongarm_balanced.sp) · [版图与优化记录](physical/README.md)
 
-## 最终版全工况复跑
+## 最终版全工况与失配验证
 
-工艺角 TT、SS、FF 与三个电源、三个温度及正负 10 mV 做全组合，**54/54 组 PVT** 均正确判决并满足门限。最慢点为 SS、1.62 V、85 °C、−10 mV 的 **761.09 ps**，最高能量为 FF、1.89 V、85 °C、−10 mV 的 **242.85 fJ**。
+TT、SS、FF 与 3 个供电电压、3 个温度及两种输入极性做全组合。**54/54 组 RC 后仿**同时通过判决、延迟与能量门限。全矩阵最慢有效延迟为 **798.59 ps**（SS、1.62 V、85 °C、+10 mV），最高能量为 **244.72 fJ**。
 
-失配复跑沿用锁定的 ngspice 47 和原 32 个 seed。最终 RC 后仿的 ±10 mV 误判由 **15/64 降至 3/64**，双极性均正确的 seed 由 **17/32 增至 29/32**。等效失调均值由 −5.13 变为 −2.79 mV，样本标准差由 10.85 降至 8.04 mV。工作台展示两版 RC 后仿的逐项结果、逐 seed 判决和原始波形。 [测量和复跑说明](physical/verify/README.md#最终版全工况与失配复跑) · [前后对照数据](docs/post-layout/comparison.json)
+| 局部失配样本（TT、1.80 V、27 °C） | 上版 ±10 mV 误判 | 本版 ±10 mV 误判 |
+| --- | ---: | ---: |
+| 原 32 个 seed，参与设计筛选 | 3/64 | **1/64** |
+| 独立 64 个 seed，冻结两版后复测 | 11/128 | **6/128** |
+
+原 32 个 seed 另用同一个 seed 二分提取失调，RC 后仿样本标准差为 **8.04 → 5.93 mV**。独立批次逐个施加真实的两种输入极性，每版保留 128 次判决记录。按相同 seed 与极性配对，独立批次恢复 **11** 次、新增功能异常 **6** 次。Seed 9129 的 +10 mV 后仿判决正确，能量从 199.10 fJ 变为 266.72 fJ，单独启动复跑的波形与该批次逐字节一致。 [该点的本版波形](docs/post-layout/holdout/runs/current-9129/positive.dat.gz) · [测量说明](physical/verify/README.md#最终版全工况与失配复跑) · [独立 Seed 工作台](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#holdout) · [冻结记录](docs/post-layout/holdout/freeze.json)
 
 ## 复跑
 

@@ -14,19 +14,19 @@ Initial Transient Solution
 Node                                   Voltage
 ----                                   -------
 vdd                                        1.8
-inp                                   0.950146
-inn                                   0.949854
+inp                                     0.9471
+inn                                     0.9529
 clk                                          0
 xcmp.dinp                                  1.8
-xcmp.tail                             0.743237
+xcmp.tail                             0.739914
 xcmp.dinn                                  1.8
 outn                                       1.8
 outp                                       1.8
 vclk#branch                                  0
 vinn#branch                                  0
 vinp#branch                                  0
-vsup#branch                       -1.33016e-11
+vsup#branch                       -1.31538e-11
 
 
-No. of Data Rows : 2425
+No. of Data Rows : 2424
 ngspice-47 done

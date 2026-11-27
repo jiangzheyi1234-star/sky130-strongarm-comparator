@@ -39,7 +39,7 @@
 | SS · 1.62 V · −40 °C | 879.02 / 945.28 | 681.64 / 738.75 | 146.13 / 150.37 | 151.92 / 156.40 |
 | FF · 1.89 V · 85 °C | 389.03 / 419.04 | 333.57 / 359.49 | 219.74 / 235.46 | 224.20 / 238.35 |
 
-时序版的源版图及独立 GDS 回读均为 0 处 DRC 违规，LVS 唯一匹配 11 管、10 个网络与 7 个端口，重新提取 165 个电阻、119 个非零电容。六组代表工况沿用相同激励和门限，FF 最小能量余量为 11.65 fJ。 [时序版代表工况](../docs/physical-evidence/initial/physical.json)
+时序版的源版图及独立 GDS 回读均为 0 处 DRC 违规，LVS 唯一匹配 11 管、10 个网络与 7 个端口，重新提取 165 个电阻、119 个非零电容。六组代表工况沿用相同激励和门限，FF 最小能量余量为 11.65 fJ。 [时序版代表工况](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/a0ddde28aa7d481814ac95c2b89ce8d577e77ed3/docs/physical-evidence/physical.json)
 
 ## ±10 mV 失配定位与优化
 
@@ -47,11 +47,28 @@
 
 方向验证分两步。在原器件尺寸上试做镜像输出布线和较短的差分支路，关闭失配后的 TT 阈值从约 −3.20 mV 收窄到 0～+0.5 mV，32 个种子的固定输入误判由 15 次降到 12 次。在输入对面积更大的候选上继续调整尾管、再生管和预充管，并按原来的 FF 能量和 SS 延迟实际复验。
 
-选用的最终版把输入对单管 W/L 从 3.80/0.15 µm 调整到 5.30/0.22 µm，几何栅面积约翻倍。尾管宽度从 2.15 调至 1.95 µm，再生 NMOS 从 1.20 调至 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。相应移动两侧输入管和再生 PMOS，保留 2.00 µm 列间距和 Metal4 时钟通道。相同条件下 SS 负输入为 728.78 ps，FF 的正、负输入分别为 231.61、242.85 fJ。 [代表工况配对数据](../docs/physical-evidence/physical.json) · [全工况与失配复跑](verify/README.md#最终版全工况与失配复跑)
+第一轮把输入对单管 W/L 从 3.80/0.15 µm 调整到 5.30/0.22 µm，几何栅面积约翻倍。尾管宽度从 2.15 调至 1.95 µm，再生 NMOS 从 1.20 调至 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。相应移动两侧输入管和再生 PMOS，保留 2.00 µm 列间距和 Metal4 时钟通道。相同条件下 SS 负输入为 728.78 ps，FF 的正、负输入分别为 231.61、242.85 fJ。 [第一轮代表工况](../docs/physical-evidence/initial/physical.json) · [全工况与失配复跑](verify/README.md#最终版全工况与失配复跑)
 
-最终版重跑 DRC、LVS 与 PEX，源版图与 GDS 回读均为 0 违规，LVS 匹配 11 管、10 个网络及 7 个端口，PEX 含 165 个电阻和 119 个非零电容。同尺寸原理图与最终 RC 均通过全部 54 组 PVT。全矩阵中最慢为 SS、1.62 V、85 °C 的负输入 761.09 ps，原先对照的 SS 低温点为 728.78 ps。
+第一轮版图重跑 DRC、LVS 与 PEX，源版图与 GDS 回读均为 0 违规，LVS 匹配 11 管、10 个网络及 7 个端口，PEX 含 165 个电阻和 119 个非零电容。同尺寸原理图与 RC 均通过全部 54 组 PVT。全矩阵中最慢为 SS、1.62 V、85 °C 的负输入 761.09 ps，代表 SS 低温点为 728.78 ps。
 
-关闭失配后，最终 RC 的标称阈值由 −3.20 mV 变为 −2.73 mV。32 个局部失配样本的失调样本标准差由 10.85 降到 8.04 mV，均值由 −5.13 变为 −2.79 mV。按原 seed 与极性逐点核对，旧版出错的 15 次中有 14 次恢复，另有 2 次新误判。3 次剩余误判均发生于 −10 mV，seed 为 3421、3423、3430。最负阈值约 −28.12 mV，低于上版最负阈值 −23.25 mV。 [逐 Seed 与实际波形](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#post-layout)
+关闭失配后，第一轮 RC 的标称阈值由 −3.20 mV 变为 −2.73 mV。32 个局部失配样本的失调样本标准差由 10.85 降到 8.04 mV，均值由 −5.13 变为 −2.79 mV。按原 seed 与极性逐点核对，时序版出错的 15 次中有 14 次恢复，另有 2 次新误判。3 次剩余误判均发生于 −10 mV，seed 为 3421、3423、3430。最负阈值约 −28.12 mV，低于时序版的 −23.25 mV。 [第一轮逐 Seed 数据](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/75b8a8f2ac453e853511b4bdb5cc746c1e2e6cd4/docs/post-layout/comparison.json)
+
+## 第二轮尺寸与布线筛选
+
+对第一轮的三条错例保留原 RC、器件实例及 seed，仅在诊断副本的 ngspice 会话中分别均衡输入差分对、再生 NMOS 对和 DIN 预充对的 BSIM 失配参数。均衡输入对使三条均恢复。另两组单独均衡仍误判。由此在实际版图上重新扫描输入管 W/L，同时改变输入接触位置、源漏扩散、输出跨接与尾管宽度。 [失配隔离实验](verify/input_mismatch_diagnosis.md)
+
+在 W/L 5.30/0.22 µm 上，镜像输出主干缩小了 DIN→OUT 的耦合差，关闭失配的标称翻转阈值由约 −2.73 mV 收窄到 0～+0.5 mV。进一步放大到 W/L 6.80/0.32 µm 虽可实现零 DRC 与 LVS 匹配，FF 两极性能量超过 250 fJ。较小的 5.70/0.26 µm 候选在原错例子集恢复三次，但完整原 seed 检查又观察到新误判。正式筛选以全部原 seed 的双极性结果和实际提取后的能量、延迟联合决定。独立 seed 的结果在版图冻结后生成。
+
+| W/L 与尾管 W（µm） | 实际提取后的 SS −10 mV (ps) | FF ±10 mV (fJ) | 原 seed ±10 mV 误判 |
+| --- | ---: | ---: | ---: |
+| 5.30/0.22，1.95，第一轮版图 | 728.78 | 231.61 / 242.85 | 3/64 |
+| 5.80/0.28，1.95，镜像输出 | 675.05 | 236.75 / 237.32 | 4/64 |
+| 6.60/0.30，1.40，镜像输出 | 742.68 | 243.55 / 244.10 | 2/64 |
+| 6.60/0.30，1.60，镜像输出 | 701.28 | 244.74 / 245.31 | 1/64 |
+| 6.80/0.32，1.50，镜像输出 | 715.08 | 248.95 / 249.50 | 1/64 |
+| **6.60/0.30，1.50，镜像输出** | **720.02** | **244.17 / 244.72** | **1/64** |
+
+入选版采用镜像输出半主干与分层跨接，并缩短内部差分接触支路。输入对单管栅极面积从 1.166 增至 1.980 µm²，尾管缩至 1.50 µm，再生 NMOS 为 0.96 µm。它恢复原三条 −10 mV 错例，在 seed 3417 的 +10 mV 测量新增一次误判。与其他同为 1/64 次误判的候选相比，入选版兼顾了更接近 740 ps 的 SS 延迟和至少 5.28 fJ 的 FF 能量余量。
 
 ## 复跑方法
 
@@ -72,11 +89,11 @@ python3 physical/verify/run_physical.py \
 
 ```bash
 python3 py/publish_evidence.py results/verified --docs results/physical-site --crosscheck results/measure-crosscheck
-python3 physical/verify/energy_breakdown.py results/physical_ss_release results/layout-replay --out results/layout-comparison.json
+python3 physical/verify/energy_breakdown.py docs/physical-evidence/initial results/layout-replay --out results/layout-comparison.json
 python3 py/publish_physical.py results/layout-replay --docs results/physical-site \
-  --baseline results/physical_ss_release --energy-breakdown results/layout-comparison.json --focus ss-n
+  --baseline docs/physical-evidence/initial --energy-breakdown results/layout-comparison.json --focus ss-n
 ```
 
-已有相同模型的时序版批次时，可按上述两条命令重建优化前后的对照。从公开版本重建页面时，可将 `docs/physical-evidence/initial` 作为时序版证据目录。单独发布一次物理验证时，省略基线和分段数据参数。
+已有相同模型的上版批次时，可按上述两条命令重建优化前后的对照。从公开版本重建页面时，可将 `docs/physical-evidence/initial` 作为第一轮失配优化版证据目录。单独发布一次物理验证时，省略基线和分段数据参数。
 
 [在线版图与后仿真](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#physical) · [Magic 电阻提取说明](http://opencircuitdesign.com/magic/commandref/extresist.html) · [Open PDKs SKY130 工艺支持](https://github.com/fossi-foundation/open-pdks/tree/main/sky130)

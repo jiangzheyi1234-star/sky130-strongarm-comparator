@@ -4,10 +4,10 @@ SKY130 StrongARM characterization mc-3403-threshold-13-pre
 .include "../../netlist/strongarm.sp"
 .temp 27
 VSUP vdd 0 1.8
-VINP inp 0 0.948486328125
-VINN inn 0 0.951513671875
+VINP inp 0 0.950087890625
+VINN inn 0 0.949912109375
 VCLK clk 0 PULSE(0 1.8 5n 100p 100p 8n 20n)
-Xcmp inp inn clk outp outn vdd 0 strongarm win=5.3 wtail=1.95 wdelta=0
+Xcmp inp inn clk outp outn vdd 0 strongarm win=6.6 wtail=1.5 wdelta=0
 CLOADP outp 0 20f
 CLOADN outn 0 20f
 .tran 20p 46n 0 20p

@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GRID_NM = 5
-ACTIVE_REACH_NM = {"robust": 430, "timing": 430, "energy": 430, "compact": 450, "wide": 1130}
+ACTIVE_REACH_NM = {"balanced": 430, "robust": 430, "timing": 430, "energy": 430, "compact": 450, "wide": 1130}
 BASELINE_PITCH_NM = 3000
 ENERGY_PITCH_NM = 2000
 CLOCK_STACK_CLEARANCE_NM = 955
@@ -112,6 +112,16 @@ class RoutedLayout:
 
 
 ROUTED_LAYOUTS = {
+    "balanced": RoutedLayout(
+        2000,
+        {
+            "XTAIL": 1500, "XINP": 6600, "XINN": 6600, "XNL": 960,
+            "XNR": 960, "XPL": 420, "XPR": 420, "XRIP": 420,
+            "XRIN": 420, "XRON": 420, "XROP": 420,
+        },
+        {'XINP': 300, 'XINN': 300},
+        {'XPL': 10250, 'XPR': 10250, 'XRON': 9350, 'XROP': 9350, 'XINP': 2050, 'XINN': 2050},
+    ),
     "robust": RoutedLayout(
         2000,
         {
@@ -214,7 +224,7 @@ class Layout:
         self.rect("metal1", x - 220, mcon_positions[0] - 220, x + 220, landing + 220)
         self.lift(net, x, landing)
 
-    def transistor(self, device: Device) -> None:
+    def transistor(self, device: Device, *, contact_offset: int = 300) -> None:
         x, y, family = device.x, device.y, device.family
         half_width, half_length = device.width // 2, device.length // 2
         bottom, top = y - half_width, y + half_width
@@ -237,7 +247,7 @@ class Layout:
         # Mirror the differential halves geometrically, keeping gates on the centre column.
         drain_x = x + (700 if x > 0 else -700)
         source_x = 2 * x - drain_x
-        drain_cut = None if self.active_reach == ACTIVE_REACH_NM["wide"] else x + (300 if x > 0 else -300)
+        drain_cut = None if self.active_reach == ACTIVE_REACH_NM["wide"] else x + (contact_offset if x > 0 else -contact_offset)
         source_cut = None if drain_cut is None else 2 * x - drain_cut
         self.diffusion_contact(device.drain, family + "diffc", drain_x, y, half_width, landing, drain_cut)
         self.diffusion_contact(device.source, family + "diffc", source_x, y, half_width, landing, source_cut)
@@ -343,6 +353,96 @@ class Layout:
         return "\n".join(content) + "\n"
 
 
+BALANCED_ROUTE = {'cross': ['metal3', 'metal1'], 'short': ['tail', 'dinp', 'dinn', 'outp', 'outn']}
+BALANCED_SHORT_NETS = frozenset(BALANCED_ROUTE["short"])
+
+
+class BalancedLayout(Layout):
+    def transistor(self, device):
+        original = self.active_reach
+        if device.name in ('XINP', 'XINN') and device.length > 310:
+            self.active_reach = max(original, device.length // 2 + 270)
+        try:
+            is_input = device.name in ("XINP", "XINN")
+            cut = max(300, device.length // 2 + 145) if is_input else 300
+            super().transistor(device, contact_offset=cut)
+        finally:
+            self.active_reach = original
+
+    def lift(self, net, x, y):
+        if net not in ('outn','outp') or 'cross' not in BALANCED_ROUTE:
+            return super().lift(net,x,y)
+        west = x < 0
+        drain = (net == 'outn') == west
+        low = drain != BALANCED_ROUTE.get('drains_upper',False)
+        track = TRACKS['outn' if low else 'outp']
+        old = TRACKS[net]
+        TRACKS[net] = track
+        try:
+            return super().lift(net,x,y)
+        finally:
+            TRACKS[net] = old
+
+    def diffusion_contact(self, net, layer, x, y, half, landing, cut_x=None):
+        if cut_x is None or net not in BALANCED_SHORT_NETS:
+            return super().diffusion_contact(net,layer,x,y,half,landing,cut_x)
+        cut_rows = (half - 190) // 400
+        positions = [y + row * 400 for row in range(-cut_rows,cut_rows+1)]
+        mcon = [yy+200 for yy in (positions[1::3] or positions)]
+        short = y + 200
+        track = TRACKS[net]
+        if net in ('outn','outp') and 'cross' in BALANCED_ROUTE:
+            drain = (net == 'outn') == (x < 0)
+            low = drain != BALANCED_ROUTE.get('drains_upper',False)
+            track = TRACKS['outn' if low else 'outp']
+        if abs(short-track) < 400 or short < mcon[0]:
+            return super().diffusion_contact(net,layer,x,y,half,landing,cut_x)
+        for yy in positions:
+            self.square(layer,cut_x,yy,85)
+        for yy in mcon:
+            self.square('viali',x,yy,85)
+        self.rect('locali',cut_x-200,positions[0]-195,cut_x+200,max(positions[-1],mcon[-1])+195)
+        for yy in mcon:
+            self.rect('locali',min(x,cut_x)-185,yy-185,max(x,cut_x)+185,yy+185)
+        self.rect('metal1',x-220,mcon[0]-220,x+220,max(short,mcon[-1])+220)
+        self.lift(net,x,short)
+
+    def bridge(self, net, plane, x, yw, ye):
+        # A crossover keeps the near-side drain rail and cross-coupled gate rail
+        # geometrically mirrored across the two halves of the layout.
+        half = {'metal1': 170, 'metal2': 170, 'metal3': 165}[plane]
+        for xx,yy in ((-x,yw),(x,ye)):
+            if plane != 'metal3':
+                self.square('via2',xx,yy,140)
+                self.square('metal2',xx,yy,230)
+            if plane == 'metal1':
+                self.square('via1',xx,yy,130)
+                self.square('metal1',xx,yy,180)
+        jog = BALANCED_ROUTE.get('jog', 0)
+        center = (1 if net=='outn' else -1)*jog
+        self.rect(plane,-x-half,yw-half,center+half,yw+half)
+        self.rect(plane,center-half,min(yw,ye)-half,center+half,max(yw,ye)+half)
+        self.rect(plane,center-half,ye-half,x+half,ye+half)
+
+    def buses(self):
+        if 'cross' not in BALANCED_ROUTE:
+            return super().buses()
+        outputs = {key: self.columns.pop(key) for key in ('outn','outp')}
+        super().buses()
+        self.columns.update(outputs)
+        crossing = BALANCED_ROUTE.get('cross_span',800)
+        at_west = 'outp' if BALANCED_ROUTE.get('drains_upper',False) else 'outn'
+        for (net, columns), plane in zip(outputs.items(),BALANCED_ROUTE['cross'],strict=True):
+            low, high = TRACKS['outn'], TRACKS['outp']
+            yw,ye = (low,high) if net==at_west else (high,low)
+            left,right = min(columns),max(columns)
+            self.rect('metal3',left-430,yw-165,-crossing+165,yw+165)
+            self.rect('metal3',crossing-165,ye-165,right+430,ye+165)
+            self.bridge(net,plane,crossing,yw,ye)
+            reference = (left-270,yw) if net=='outn' else (right+270,ye)
+            self.labels[net] = reference
+
+
 def build(active_reach: int, *, variant: str = "compact") -> Layout:
     profile = ROUTED_LAYOUTS.get(variant)
     pitch = profile.pitch_nm if profile else BASELINE_PITCH_NM
@@ -351,7 +451,8 @@ def build(active_reach: int, *, variant: str = "compact") -> Layout:
         devices = tuple(replace(device, x=device.x // BASELINE_PITCH_NM * pitch,
                                 y=profile.row_nm.get(device.name, device.y), width=profile.width_nm[device.name],
                                 length=profile.length_nm.get(device.name, device.length)) for device in devices)
-    layout = Layout(active_reach, devices, clock_on_metal4=profile is not None)
+    layout_class = BalancedLayout if variant == "balanced" else Layout
+    layout = layout_class(active_reach, devices, clock_on_metal4=profile is not None)
     well_edge = 5 * pitch + 2050
     layout.rect("nwell", -well_edge, 8000, well_edge, 14500)
     for device in devices:
@@ -371,8 +472,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "strongarm.mag")
     parser.add_argument("--preview", type=Path)
-    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="robust",
-                        help="select the robust layout or a released historical variant")
+    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="balanced",
+                        help="select the balanced layout or a released historical variant")
     args = parser.parse_args()
     layout = build(ACTIVE_REACH_NM[args.variant], variant=args.variant)
     args.out.write_text(layout.magic(), encoding="ascii", newline="\n")

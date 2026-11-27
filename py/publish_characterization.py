@@ -276,7 +276,8 @@ def attach_previous(publication: dict, baseline: Evidence, physical_baseline: Pa
                 regressed.append(event)
     mc["summary"]["previous"] = prior["mismatch"]["summary"]["post"]
     mc["revision"] = {"recovered": recovered, "regressed": regressed,
-                      "previous_nominal_mv": prior["mismatch"]["nominal"]["post"]["offset_mv"]}
+                      "previous_nominal_mv": prior["mismatch"]["nominal"]["post"]["offset_mv"],
+                      "previous_aligned_sha256": prior["mismatch"]["provenance"]["netlists"]["post_aligned"]["sha256"]}
     if recovered:
         former_example = prior["mismatch"].get("example") or {}
         event = next((row for row in recovered if (row["seed"], row["dvin_mv"]) ==
@@ -289,8 +290,102 @@ def attach_previous(publication: dict, baseline: Evidence, physical_baseline: Pa
     publication["source_sha256"]["previous"] = baseline.inventory["comparison.json"]
 
 
+def attach_holdout(publication: dict, evidence: Evidence, physical_paths: dict[str, Path]) -> None:
+    data = evidence.json("holdout.json")
+    freeze = evidence.json("freeze.json")
+    provenance = publication["mismatch"]["provenance"]
+    seeds = list(range(9101, 9165))
+    if (data.get("schema_version") != 1 or data["freeze"] != freeze or freeze["seeds"] != seeds
+            or set(seeds) & {row["seed"] for row in publication["mismatch"]["samples"]}
+            or freeze["models_sha256"] != provenance["model_selector_sha256"]
+            or freeze["ngspice_sha256"] != provenance["ngspice_sha256"]):
+        raise ValueError("The independent cohort, model or simulator does not match the release")
+    aligned_hashes = {"previous": publication["mismatch"]["revision"]["previous_aligned_sha256"],
+                      "current": provenance["netlists"]["post_aligned"]["sha256"]}
+    for side, path in physical_paths.items():
+        design = freeze["designs"][side]
+        physical = json.loads(path.read_bytes())
+        extracted = source_item(path.parent, physical["pex"]["netlist_url"])
+        nominal = physical["comparisons"][0]["pre"]
+        if (design["physical_sha256"] != digest(path) or design["pex_sha256"] != digest(extracted)
+                or design["pex_sha256"] != digest(evidence.checked(f"netlist/{side}/strongarm.pex.spice"))
+                or design["dimensions"] != {key: nominal[key] for key in ("win_um", "wtail_um")}
+                or design["aligned_sha256"] != aligned_hashes[side]
+                or design["aligned_sha256"] != digest(evidence.checked(design["aligned_url"]))):
+            raise ValueError(f"The frozen layout differs from the published {side} design")
+
+    polarities = {"negative": -10, "positive": 10}
+
+    def checked_measurement(row: dict, side: str, seed: int, key: str) -> dict:
+        expected = ("tt_mm", 1.8, 27, polarities[key], 0.95, 20, 20)
+        dimensions = freeze["designs"][side]["dimensions"]
+        if ((condition(row), row["mismatch_seed"]) != (expected, seed)
+                or any(row[key] != value for key, value in dimensions.items())):
+            raise ValueError(f"Incorrect independent run settings at {side}, seed {seed}, {key}")
+        return evidence.measurement(row)
+
+    controls = data["controls"]
+    if len(controls) != 4 or {(row["stage"], row["seed"]) for row in controls} != {
+            (side, seed) for side in physical_paths for seed in (3401, 3432)}:
+        raise ValueError("Missing independent-transient controls for the batched tests")
+    original_samples = {row["seed"]: row for row in publication["mismatch"]["samples"]}
+    public_controls = []
+    for row in controls:
+        checks = {}
+        original_stage = "previous" if row["stage"] == "previous" else "post"
+        for key in polarities:
+            check = row["checks"][key]
+            checks[key] = {"trace_sha256": check["trace_sha256"]}
+            for mode in ("batched", "standalone"):
+                trace = evidence.checked(check[mode]["trace_url"])
+                if digest(trace) != check["trace_sha256"]:
+                    raise ValueError("The control waveforms are not byte identical")
+                checks[key][mode] = checked_measurement(check[mode], row["stage"], row["seed"], key)
+            archived = original_samples[row["seed"]][original_stage][key]
+            archived_trace = source_item(evidence.destination.parent, archived["trace_url"])
+            if gzip.decompress(archived_trace.read_bytes()) != trace.read_bytes():
+                raise ValueError("The independent control does not reproduce the published fixed-seed waveform")
+        public_controls.append({"seed": row["seed"], "stage": row["stage"], "checks": checks})
+
+    if [row["seed"] for row in data["samples"]] != seeds:
+        raise ValueError("Missing or reordered independent seeds")
+    samples = []
+    changes = {"recovered": [], "regressed": []}
+    for row in data["samples"]:
+        seed = row["seed"]
+        measured = {side: {key: checked_measurement(row[side][key], side, seed, key) for key in polarities}
+                    for side in physical_paths}
+        for key, dvin in polarities.items():
+            old, new = measured["previous"][key], measured["current"][key]
+            if function_pass(old) != function_pass(new):
+                changes["recovered" if function_pass(new) else "regressed"].append({
+                    "seed": seed, "dvin_mv": dvin, "side": key,
+                    "previous_outcome": old["outcome"], "current_outcome": new["outcome"]})
+        samples.append({"seed": seed, **measured})
+
+    summary = {}
+    for side in physical_paths:
+        pairs = [row[side] for row in samples]
+        summary[side] = run_summary([pair[key] for pair in pairs for key in polarities],
+                                    publication["limits"]["max_delay_ps"], publication["limits"]["max_energy_fj"])
+        summary[side].update({f"{key}_correct": sum(function_pass(pair[key]) for pair in pairs) for key in polarities})
+        summary[side]["both_correct"] = sum(all(function_pass(pair[key]) for key in polarities) for pair in pairs)
+    example = None
+    if changes["recovered"]:
+        event = changes["recovered"][0]
+        sample = next(row for row in data["samples"] if row["seed"] == event["seed"])
+        example = {"seed": event["seed"], "dvin_mv": event["dvin_mv"], "kind": "recovered"}
+        for side, stage in (("previous", "pre"), ("current", "post")):
+            run = sample[side][event["side"]]
+            example[stage] = {"outcome": run["outcome"], "samples": evidence.decision_trace(run)}
+    publication["holdout"] = {"summary": summary, "samples": samples, "revision": changes,
+                              "freeze_url": evidence.copy("freeze.json"), "netlists": evidence.copy_netlists(),
+                              "controls": public_controls, "example": example}
+    publication["source_sha256"]["holdout"] = evidence.inventory["holdout.json"]
+
+
 def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | None = None,
-            previous: Path | None = None) -> None:
+            previous: Path | None = None, holdout: Path | None = None) -> None:
     docs = docs.resolve()
     destination = docs / "post-layout"
     front = source_item(docs, "evidence/results.json")
@@ -329,6 +424,8 @@ def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | N
     old = source_item(data, "initial/physical.json")
     if previous:
         attach_previous(publication, Evidence(previous, destination / "previous"), old, mismatch_data, mc_archive)
+    if holdout:
+        attach_holdout(publication, Evidence(holdout, destination / "holdout"), {"previous": old, "current": physical_path})
     comparison = destination / "comparison.json"
     comparison.write_text(json.dumps(publication, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     inventory = [file for file in sorted(destination.rglob("*")) if file.is_file()]
@@ -353,8 +450,11 @@ def main() -> None:
     parser.add_argument("--docs", type=Path, required=True)
     parser.add_argument("--historical-mismatch", type=Path, help="optional direct ±10 mV replay of the historical ngspice 47 campaign")
     parser.add_argument("--previous", type=Path, help="sealed previous release characterization directory")
+    parser.add_argument("--holdout", type=Path, help="sealed independent Monte Carlo cohort")
     args = parser.parse_args()
-    publish(args.pvt, args.mismatch, args.docs, args.historical_mismatch, args.previous)
+    if args.holdout and not args.previous:
+        parser.error("--holdout requires --previous")
+    publish(args.pvt, args.mismatch, args.docs, args.historical_mismatch, args.previous, args.holdout)
 
 
 if __name__ == "__main__":

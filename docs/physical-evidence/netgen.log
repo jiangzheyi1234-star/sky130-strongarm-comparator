@@ -6,9 +6,9 @@ Creating placeholder cell definition.
 Call to undefined subcircuit sky130_fd_pr__pfet_01v8
 Creating placeholder cell definition.
 Reading netlist file layout.lvs.spice
-Call to undefined subcircuit sky130_fd_pr__pfet_01v8
-Creating placeholder cell definition.
 Call to undefined subcircuit sky130_fd_pr__nfet_01v8
+Creating placeholder cell definition.
+Call to undefined subcircuit sky130_fd_pr__pfet_01v8
 Creating placeholder cell definition.
 Reading setup file <PDK_ROOT>/sky130A/libs.tech/netgen/sky130A_setup.tcl
 Model sky130_fd_pr__nfet_01v8 pin 1 == 3
