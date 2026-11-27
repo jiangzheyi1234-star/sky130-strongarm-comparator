@@ -19,14 +19,14 @@ inp                                      0.945
 inn                                      0.955
 clk                                          0
 xcmp.dinp                                 1.62
-xcmp.tail                             0.735206
+xcmp.tail                             0.736234
 xcmp.dinn                                 1.62
 outn                                      1.62
 outp                                      1.62
 vclk#branch                                  0
 vinn#branch                                  0
 vinp#branch                                  0
-vsup#branch                       -1.20774e-11
+vsup#branch                       -1.21003e-11
 
 
 No. of Data Rows : 2416

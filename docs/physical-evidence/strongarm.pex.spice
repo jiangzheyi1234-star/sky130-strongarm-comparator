@@ -1,17 +1,17 @@
 * NGSPICE file created from strongarm.ext - technology: sky130A
 
 .subckt strongarm inp inn clk outp outn vdd vss
-X0 tail.t2 inp.t0 dinp.t1 vss.t3 sky130_fd_pr__nfet_01v8 ad=1.848 pd=13.76 as=1.848 ps=13.76 w=6.6 l=0.3
+X0 vss.t1 clk.t2 tail.t0 vss.t0 sky130_fd_pr__nfet_01v8 ad=0.6106 pd=4.15 as=0.6106 ps=4.15 w=1.72 l=0.15
 X1 dinn.t0 clk.t3 vdd.t5 vdd.t4 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X2 dinn.t1 inn.t0 tail.t1 vss.t3 sky130_fd_pr__nfet_01v8 ad=1.848 pd=13.76 as=1.848 ps=13.76 w=6.6 l=0.3
-X3 vdd.t3 clk.t1 dinp.t0 vdd.t2 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X4 vdd.t1 clk.t0 outn.t0 vdd.t0 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X5 vss.t1 clk.t2 tail.t0 vss.t0 sky130_fd_pr__nfet_01v8 ad=0.5325 pd=3.71 as=0.5325 ps=3.71 w=1.5 l=0.15
+X2 vdd.t3 clk.t1 dinp.t0 vdd.t2 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
+X3 vdd.t1 clk.t0 outn.t0 vdd.t0 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
+X4 outp.t1 outn.t3 dinn.t2 vss.t2 sky130_fd_pr__nfet_01v8 ad=0.3479 pd=2.67 as=0.3479 ps=2.67 w=0.98 l=0.15
+X5 dinp.t2 outp.t4 outn.t1 vss.t2 sky130_fd_pr__nfet_01v8 ad=0.3479 pd=2.67 as=0.3479 ps=2.67 w=0.98 l=0.15
 X6 outp.t2 outn.t4 vdd.t9 vdd.t8 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
 X7 outp.t0 clk.t4 vdd.t7 vdd.t6 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X8 vdd.t11 outp.t3 outn.t2 vdd.t10 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X9 dinp.t2 outp.t4 outn.t1 vss.t2 sky130_fd_pr__nfet_01v8 ad=0.3408 pd=2.63 as=0.3408 ps=2.63 w=0.96 l=0.15
-X10 outp.t1 outn.t3 dinn.t2 vss.t2 sky130_fd_pr__nfet_01v8 ad=0.3408 pd=2.63 as=0.3408 ps=2.63 w=0.96 l=0.15
+X8 tail.t2 inp.t0 dinp.t1 vss.t3 sky130_fd_pr__nfet_01v8 ad=1.728 pd=13.34 as=1.728 ps=13.34 w=6.4 l=0.33
+X9 vdd.t11 outp.t3 outn.t2 vdd.t10 sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
+X10 dinn.t1 inn.t0 tail.t1 vss.t3 sky130_fd_pr__nfet_01v8 ad=1.728 pd=13.34 as=1.728 ps=13.34 w=6.4 l=0.33
 R0 vss vss.n0 0.0197273
 R1 vss.n0 vss.n2 0.589526
 R2 vss.n2 vss.n1 0.119526
@@ -50,8 +50,8 @@ R34 vss.n41 vss.n36 585
 R35 vss.n6 vss.n8 73.0295
 R36 vss.n8 vss.n11 73.0295
 R37 vss.n11 vss.t0 684.648
-R38 vss.t3 vss.t0 374.274
-R39 vss.n21 vss.t3 255.602
+R38 vss.t3 vss.t0 392.531
+R39 vss.n21 vss.t3 237.345
 R40 vss.n21 vss.n23 73.0295
 R41 vss.n23 vss.n26 73.0295
 R42 vss.n26 vss.t2 410.788
@@ -88,7 +88,7 @@ R72 vss.n19 vss.n18 0.114136
 R73 vss.n0 vss.n19 10.6946
 R74 vss.n14 vss.n15 112.572
 R75 vss.n15 vss.n12 112.572
-R76 vss.n1 vss.t1 110.989
+R76 vss.n1 vss.t1 108.752
 R77 vdd vdd.n0 0.0197273
 R78 vdd.n0 vdd.n1 0.116474
 R79 vdd.n1 vdd.n2 0.122578
@@ -139,34 +139,34 @@ R123 vdd.n4 vdd.t9 720.763
 R124 vdd.n3 vdd.t11 720.763
 R125 vdd.n2 vdd.t3 720.153
 R126 vdd.n1 vdd.t1 721.043
-R127 tail.t1 tail.n0 28.6508
-R128 tail.n0 tail.t0 111.124
-R129 tail.n0 tail.t2 28.451
+R127 tail.t1 tail.n0 28.5103
+R128 tail.n0 tail.t0 108.822
+R129 tail.n0 tail.t2 28.3105
 R130 outp.n1 outp.n2 0.285348
 R131 outp.n3 outp.n1 0.570197
 R132 outp outp.n3 0.0325455
 R133 outp.n3 outp.t0 719.366
-R134 outp.n2 outp.t1 243.738
+R134 outp.n2 outp.t1 243.163
 R135 outp.n1 outp.t2 720.227
 R136 outp.n2 outp.n0 17.692
-R137 outp.n0 outp.t4 492.438
+R137 outp.n0 outp.t4 495.646
 R138 outp.n0 outp.t3 404.279
 R139 outn outn.n1 0.0453636
 R140 outn.n1 outn.n0 0.570197
 R141 outn.n0 outn.n2 0.285348
 R142 outn.n2 outn.n3 1.34926
-R143 outn.n3 outn.t3 492.438
+R143 outn.n3 outn.t3 495.646
 R144 outn.n3 outn.t4 404.279
-R145 outn.n2 outn.t1 243.738
+R145 outn.n2 outn.t1 243.163
 R146 outn.n1 outn.t0 719.366
 R147 outn.n0 outn.t2 720.227
-R148 inp inp.t0 803.222
-R149 inn inn.t0 803.222
-R150 dinp.t1 dinp.n0 30.2014
-R151 dinp.n0 dinp.t2 241.719
+R148 inp inp.t0 734.356
+R149 inn inn.t0 734.356
+R150 dinp.t1 dinp.n0 30.0609
+R151 dinp.n0 dinp.t2 241.144
 R152 dinp.n0 dinp.t0 722.98
-R153 dinn.t1 dinn.n0 30.2014
-R154 dinn.n0 dinn.t2 241.719
+R153 dinn.t1 dinn.n0 30.0609
+R154 dinn.n0 dinn.t2 241.144
 R155 dinn.n0 dinn.t0 722.98
 R156 clk clk.n0 0.0440441
 R157 clk.n0 clk.n1 0.276971
@@ -174,92 +174,92 @@ R158 clk.n1 clk.n2 1.10638
 R159 clk.n2 clk.n3 1.10638
 R160 clk.n3 clk.t4 408.277
 R161 clk.n3 clk.t3 407.397
-R162 clk.n2 clk.t2 582.551
+R162 clk.n2 clk.t2 617.866
 R163 clk.n1 clk.t1 407.397
 R164 clk.n0 clk.t0 408
-C0 tail.n0 dinp.n0 0.73675f
-C1 tail.n0 dinn.n0 0.73045f
-C2 tail.n0 vdd 0.04486f
-C3 tail.n0 clk 0.33183f
-C4 tail.n0 outp 0.01706f
-C5 tail.n0 outn 0.0287f
-C6 tail.n0 inp 0.46634f
-C7 tail.n0 inn 0.4266f
+C0 tail.n0 dinp.n0 0.70837f
+C1 tail.n0 dinn.n0 0.7022f
+C2 tail.n0 vdd 0.04564f
+C3 tail.n0 clk 0.31595f
+C4 tail.n0 outp 0.01712f
+C5 tail.n0 outn 0.02876f
+C6 tail.n0 inp 0.47683f
+C7 tail.n0 inn 0.43324f
 C8 dinp.n0 dinn.n0 0.01045f
-C9 dinp.n0 vdd 0.66123f
-C10 dinp.n0 clk 0.0898f
-C11 dinp.n0 outp 0.04091f
-C12 dinp.n0 outn 0.49131f
-C13 dinp.n0 inp 0.60318f
+C9 dinp.n0 vdd 0.66161f
+C10 dinp.n0 clk 0.08971f
+C11 dinp.n0 outp 0.04074f
+C12 dinp.n0 outn 0.49143f
+C13 dinp.n0 inp 0.60891f
 C14 dinp.n0 inn 0
-C15 dinn.n0 vdd 0.66123f
-C16 dinn.n0 clk 0.0898f
-C17 dinn.n0 outp 0.49131f
-C18 dinn.n0 outn 0.04091f
+C15 dinn.n0 vdd 0.66161f
+C16 dinn.n0 clk 0.08971f
+C17 dinn.n0 outp 0.49144f
+C18 dinn.n0 outn 0.04074f
 C19 dinn.n0 inp 0
-C20 dinn.n0 inn 0.60318f
-C21 vdd clk 3.60636f
-C22 vdd outp 2.2803f
-C23 vdd outn 2.07018f
+C20 dinn.n0 inn 0.60891f
+C21 vdd clk 3.6064f
+C22 vdd outp 2.28194f
+C23 vdd outn 2.07182f
 C24 vdd inp 0.02697f
 C25 vdd inn 0.02697f
-C26 clk outp 0.1923f
-C27 clk outn 0.26318f
-C28 clk inp 0.01594f
-C29 clk inn 0.01594f
-C30 outp outn 1.80159f
+C26 clk outp 0.19231f
+C27 clk outn 0.26319f
+C28 clk inp 0.01676f
+C29 clk inn 0.01676f
+C30 outp outn 1.80031f
 C31 outp inp 0.00372f
-C32 outp inn 0.00408f
-C33 outn inp 0.00408f
+C32 outp inn 0.00433f
+C33 outn inp 0.00433f
 C34 outn inn 0.00372f
-C35 inp inn 0.05626f
-C36 inn vss 0.29598f
-C37 inp vss 0.26872f
-C38 outn vss 0.00566f
-C39 outp vss 0.00665f
-C40 clk vss 0.01181f
+C35 inp inn 0.05605f
+C36 inn vss 0.2916f
+C37 inp vss 0.26279f
+C38 outn vss 0.00565f
+C39 outp vss 0.00663f
+C40 clk vss 0.01183f
 C41 vdd vss 0.0227f
-C42 clk.t0 vss 0.03478f
-C43 clk.n0 vss 0.38754f
-C44 clk.t1 vss 0.03224f
-C45 clk.n1 vss 0.41467f
-C46 clk.t2 vss 0.04585f
-C47 clk.n2 vss 1.059f
-C48 clk.t3 vss 0.03224f
-C49 clk.n3 vss 0.81375f
-C50 clk.t4 vss 0.03505f
-C51 dinn.t1 vss 0.44795f
-C52 dinn.t0 vss 0.01714f
-C53 dinn.t2 vss 0.0381f
-C54 dinn.n0 vss 0.94686f
-C55 dinp.t1 vss 0.44486f
-C56 dinp.t0 vss 0.01702f
-C57 dinp.t2 vss 0.03784f
-C58 dinp.n0 vss 0.94033f
-C59 inn.t0 vss 0.19746f
-C60 inp.t0 vss 0.17927f
-C61 outn.t2 vss 0.01008f
-C62 outn.n0 vss 0.16702f
-C63 outn.t0 vss 0.00952f
-C64 outn.n1 vss 0.1028f
-C65 outn.t1 vss 0.02392f
-C66 outn.n2 vss 0.21392f
-C67 outn.t4 vss 0.01542f
-C68 outn.t3 vss 0.01877f
-C69 outn.n3 vss 0.32034f
-C70 outp.t3 vss 0.01553f
-C71 outp.t4 vss 0.01891f
-C72 outp.n0 vss 0.33791f
-C73 outp.t2 vss 0.01016f
-C74 outp.n1 vss 0.16826f
-C75 outp.t1 vss 0.0241f
-C76 outp.n2 vss 0.24447f
-C77 outp.t0 vss 0.00959f
-C78 outp.n3 vss 0.10262f
-C79 tail.t1 vss 0.39781f
-C80 tail.t2 vss 0.39475f
-C81 tail.t0 vss 0.06907f
-C82 tail.n0 vss 1.04398f
+C42 clk.t0 vss 0.03485f
+C43 clk.n0 vss 0.38831f
+C44 clk.t1 vss 0.0323f
+C45 clk.n1 vss 0.4155f
+C46 clk.t2 vss 0.04844f
+C47 clk.n2 vss 1.05665f
+C48 clk.t3 vss 0.0323f
+C49 clk.n3 vss 0.81538f
+C50 clk.t4 vss 0.03512f
+C51 dinn.t1 vss 0.43678f
+C52 dinn.t0 vss 0.01724f
+C53 dinn.t2 vss 0.03908f
+C54 dinn.n0 vss 0.94935f
+C55 dinp.t1 vss 0.43395f
+C56 dinp.t0 vss 0.01713f
+C57 dinp.t2 vss 0.03883f
+C58 dinp.n0 vss 0.94321f
+C59 inn.t0 vss 0.20908f
+C60 inp.t0 vss 0.18841f
+C61 outn.t2 vss 0.01005f
+C62 outn.n0 vss 0.16653f
+C63 outn.t0 vss 0.00949f
+C64 outn.n1 vss 0.1025f
+C65 outn.t1 vss 0.0243f
+C66 outn.n2 vss 0.21329f
+C67 outn.t4 vss 0.01537f
+C68 outn.t3 vss 0.01882f
+C69 outn.n3 vss 0.31936f
+C70 outp.t3 vss 0.01549f
+C71 outp.t4 vss 0.01896f
+C72 outp.n0 vss 0.33692f
+C73 outp.t2 vss 0.01013f
+C74 outp.n1 vss 0.16779f
+C75 outp.t1 vss 0.02448f
+C76 outp.n2 vss 0.24378f
+C77 outp.t0 vss 0.00956f
+C78 outp.n3 vss 0.10234f
+C79 tail.t1 vss 0.39125f
+C80 tail.t2 vss 0.38814f
+C81 tail.t0 vss 0.07846f
+C82 tail.n0 vss 1.0552f
 C83 vdd.n0 vss 0.14576f
 C84 vdd.t1 vss 0.0186f
 C85 vdd.n1 vss 0.5326f

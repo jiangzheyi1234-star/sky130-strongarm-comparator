@@ -13,13 +13,13 @@ import re
 import shutil
 import subprocess
 
+from energy_breakdown import phase_energy
 from mismatch_campaign import align_extracted, find_ngspice, tag_measurement, verify_archived_inputs
 from run_physical import (BAD_LOG, Case, deck, file_digest, measure, read_external_trace, run_command,
                           simulate_pex, write_json)
 
 
-# Fixed before candidate selection. The optimization cohort uses seeds 3401–3432.
-HOLDOUT_SEEDS = tuple(range(9101, 9165))
+COHORT_SIZE = 64
 REPLAY_SEEDS = (3401, 3432)
 
 
@@ -104,9 +104,11 @@ def run_campaign(args: argparse.Namespace) -> dict:
         raise ValueError("Use the original ngspice 47 mismatch engine")
     output = args.out.resolve()
     output.mkdir(parents=True)
+    (output / "runs").mkdir()
     models = args.models.resolve()
+    seeds = tuple(range(args.first_seed, args.first_seed + COHORT_SIZE))
     circuits = {}
-    freeze = {"frozen_utc": datetime.now(timezone.utc).isoformat(), "seeds": HOLDOUT_SEEDS,
+    freeze = {"frozen_utc": datetime.now(timezone.utc).isoformat(), "seeds": seeds,
               "models_sha256": file_digest(models), "ngspice_sha256": file_digest(executable),
               "ngspice_version": "ngspice-47", "designs": {}}
     for side, source in (("previous", args.previous), ("current", args.current)):
@@ -128,11 +130,19 @@ def run_campaign(args: argparse.Namespace) -> dict:
         controls = list(pool.map(control, ((side, seed) for side in circuits for seed in REPLAY_SEEDS)))
         print(f"Matched {len(controls) * 2} batched and independent waveforms on the original cohort.", flush=True)
         samples = []
-        for sample in pool.map(compare, HOLDOUT_SEEDS):
+        for sample in pool.map(compare, seeds):
             samples.append(sample)
             if len(samples) % 16 == 0:
-                print(f"Independent seeds measured in both layouts: {len(samples)}/{len(HOLDOUT_SEEDS)}", flush=True)
+                print(f"Paired seeds measured in both layouts: {len(samples)}/{len(seeds)}", flush=True)
     report = {"schema_version": 1, "freeze": freeze, "controls": controls, "samples": samples}
+    if args.diagnostic_seed is not None:
+        sample = samples[seeds.index(args.diagnostic_seed)]
+        witness = {"seed": sample["seed"], "dvin_mv": 10}
+        for side in circuits:
+            run = sample[side]["positive"]
+            trace = output / run["trace_url"]
+            witness[side] = {**phase_energy(trace, run), "trace_sha256": file_digest(trace)}
+        report["energy_witness"] = witness
     write_json(output / "holdout.json", report)
     (output / "SHA256SUMS").write_text("".join(
         f"{file_digest(path)}  {path.relative_to(output).as_posix()}\n"
@@ -148,9 +158,15 @@ def main() -> None:
     parser.add_argument("--ngspice", default="ngspice")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=6)
+    parser.add_argument("--first-seed", type=int, default=9101, help="start of the fixed 64-seed roster")
+    parser.add_argument("--diagnostic-seed", type=int, help="split the selected seed's +10 mV energy by clock phase")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
+    if args.first_seed <= REPLAY_SEEDS[-1]:
+        parser.error("the cohort must follow the original 32 seeds")
+    if args.diagnostic_seed is not None and not args.first_seed <= args.diagnostic_seed < args.first_seed + COHORT_SIZE:
+        parser.error("the diagnostic seed must belong to the cohort")
     run_campaign(args)
     print(args.out / "holdout.json")
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GRID_NM = 5
-ACTIVE_REACH_NM = {"balanced": 430, "robust": 430, "timing": 430, "energy": 430, "compact": 450, "wide": 1130}
+ACTIVE_REACH_NM = {"refined": 430, "balanced": 430, "robust": 430, "timing": 430, "energy": 430, "compact": 450, "wide": 1130}
 BASELINE_PITCH_NM = 3000
 ENERGY_PITCH_NM = 2000
 CLOCK_STACK_CLEARANCE_NM = 955
@@ -112,6 +112,19 @@ class RoutedLayout:
 
 
 ROUTED_LAYOUTS = {
+    "refined": RoutedLayout(
+        2000,
+        {
+            "XTAIL": 1720, "XINP": 6400, "XINN": 6400, "XNL": 980,
+            "XNR": 980, "XPL": 420, "XPR": 420, "XRIP": 420,
+            "XRIN": 420, "XRON": 420, "XROP": 420,
+        },
+        {"XINP": 330, "XINN": 330},
+        {
+            "XPL": 10250, "XPR": 10250, "XRON": 9350, "XROP": 9350,
+            "XINP": 2150, "XINN": 2150,
+        },
+    ),
     "balanced": RoutedLayout(
         2000,
         {
@@ -451,7 +464,7 @@ def build(active_reach: int, *, variant: str = "compact") -> Layout:
         devices = tuple(replace(device, x=device.x // BASELINE_PITCH_NM * pitch,
                                 y=profile.row_nm.get(device.name, device.y), width=profile.width_nm[device.name],
                                 length=profile.length_nm.get(device.name, device.length)) for device in devices)
-    layout_class = BalancedLayout if variant == "balanced" else Layout
+    layout_class = BalancedLayout if variant in ("balanced", "refined") else Layout
     layout = layout_class(active_reach, devices, clock_on_metal4=profile is not None)
     well_edge = 5 * pitch + 2050
     layout.rect("nwell", -well_edge, 8000, well_edge, 14500)
@@ -472,8 +485,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "strongarm.mag")
     parser.add_argument("--preview", type=Path)
-    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="balanced",
-                        help="select the balanced layout or a released historical variant")
+    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="refined",
+                        help="select the refined layout or a released historical variant")
     args = parser.parse_args()
     layout = build(ACTIVE_REACH_NM[args.variant], variant=args.variant)
     args.out.write_text(layout.magic(), encoding="ascii", newline="\n")

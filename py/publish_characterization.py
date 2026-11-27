@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
+from math import isclose
 from pathlib import Path
 import shutil
 from statistics import mean, stdev
@@ -290,11 +291,12 @@ def attach_previous(publication: dict, baseline: Evidence, physical_baseline: Pa
     publication["source_sha256"]["previous"] = baseline.inventory["comparison.json"]
 
 
-def attach_holdout(publication: dict, evidence: Evidence, physical_paths: dict[str, Path]) -> None:
+def attach_cohort(publication: dict, evidence: Evidence, physical_paths: dict[str, Path],
+                  name: str, seeds: range, baseline: Evidence | None = None) -> None:
     data = evidence.json("holdout.json")
     freeze = evidence.json("freeze.json")
     provenance = publication["mismatch"]["provenance"]
-    seeds = list(range(9101, 9165))
+    seeds = list(seeds)
     if (data.get("schema_version") != 1 or data["freeze"] != freeze or freeze["seeds"] != seeds
             or set(seeds) & {row["seed"] for row in publication["mismatch"]["samples"]}
             or freeze["models_sha256"] != provenance["model_selector_sha256"]
@@ -349,6 +351,16 @@ def attach_holdout(publication: dict, evidence: Evidence, physical_paths: dict[s
 
     if [row["seed"] for row in data["samples"]] != seeds:
         raise ValueError("Missing or reordered independent seeds")
+    if baseline:
+        archived_samples = baseline.json("comparison.json")["holdout"]["samples"]
+        if [row["seed"] for row in archived_samples] != seeds:
+            raise ValueError("The regression cohort differs from the previous independent release")
+        for archived, repeated in zip(archived_samples, data["samples"], strict=True):
+            for key in polarities:
+                old = baseline.checked(archived["current"][key]["trace_url"])
+                replay = evidence.checked(repeated["previous"][key]["trace_url"])
+                if gzip.decompress(old.read_bytes()) != replay.read_bytes():
+                    raise ValueError(f'The previous layout waveform differs at seed {archived["seed"]}, {key}')
     samples = []
     changes = {"recovered": [], "regressed": []}
     for row in data["samples"]:
@@ -378,14 +390,28 @@ def attach_holdout(publication: dict, evidence: Evidence, physical_paths: dict[s
         for side, stage in (("previous", "pre"), ("current", "post")):
             run = sample[side][event["side"]]
             example[stage] = {"outcome": run["outcome"], "samples": evidence.decision_trace(run)}
-    publication["holdout"] = {"summary": summary, "samples": samples, "revision": changes,
-                              "freeze_url": evidence.copy("freeze.json"), "netlists": evidence.copy_netlists(),
-                              "controls": public_controls, "example": example}
-    publication["source_sha256"]["holdout"] = evidence.inventory["holdout.json"]
+    cohort = {"summary": summary, "samples": samples, "revision": changes,
+              "freeze_url": evidence.copy("freeze.json"), "netlists": evidence.copy_netlists(),
+              "controls": public_controls, "example": example}
+    if baseline:
+        witness = data["energy_witness"]
+        if (witness["seed"], witness["dvin_mv"]) != (9129, 10):
+            raise ValueError("Missing the original +10 mV energy diagnostic")
+        original = next(row for row in data["samples"] if row["seed"] == witness["seed"])
+        for side in physical_paths:
+            run = original[side]["positive"]
+            phases = witness[side]
+            if (digest(evidence.checked(run["trace_url"])) != phases["trace_sha256"]
+                    or phases["total_fj"] != run["energy_fj"]
+                    or not isclose(phases["evaluate_fj"] + phases["recharge_fj"], run["energy_fj"], abs_tol=1e-5)):
+                raise ValueError(f"The energy breakdown differs from its waveform for the {side} layout")
+        cohort["energy_witness"] = witness
+    publication[name] = cohort
+    publication["source_sha256"][name] = evidence.inventory["holdout.json"]
 
 
 def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | None = None,
-            previous: Path | None = None, holdout: Path | None = None) -> None:
+            previous: Path | None = None, holdout: Path | None = None, retest: Path | None = None) -> None:
     docs = docs.resolve()
     destination = docs / "post-layout"
     front = source_item(docs, "evidence/results.json")
@@ -422,10 +448,15 @@ def publish(pvt: Path, mismatch: Path, docs: Path, historical_mismatch: Path | N
     if historic_archive:
         publication["source_sha256"]["historical_direct"] = historic_archive.inventory["historical_direct.json"]
     old = source_item(data, "initial/physical.json")
-    if previous:
-        attach_previous(publication, Evidence(previous, destination / "previous"), old, mismatch_data, mc_archive)
+    baseline = Evidence(previous, destination / "previous") if previous else None
+    if baseline:
+        attach_previous(publication, baseline, old, mismatch_data, mc_archive)
+    layouts = {"previous": old, "current": physical_path}
+    if retest:
+        attach_cohort(publication, Evidence(retest, destination / "retest"), layouts, "retest", range(9101, 9165), baseline)
     if holdout:
-        attach_holdout(publication, Evidence(holdout, destination / "holdout"), {"previous": old, "current": physical_path})
+        first = 10101 if retest else 9101
+        attach_cohort(publication, Evidence(holdout, destination / "holdout"), layouts, "holdout", range(first, first + 64))
     comparison = destination / "comparison.json"
     comparison.write_text(json.dumps(publication, ensure_ascii=False, allow_nan=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     inventory = [file for file in sorted(destination.rglob("*")) if file.is_file()]
@@ -451,10 +482,13 @@ def main() -> None:
     parser.add_argument("--historical-mismatch", type=Path, help="optional direct ±10 mV replay of the historical ngspice 47 campaign")
     parser.add_argument("--previous", type=Path, help="sealed previous release characterization directory")
     parser.add_argument("--holdout", type=Path, help="sealed independent Monte Carlo cohort")
+    parser.add_argument("--retest", type=Path, help="sealed replay of the previous independent cohort with the seed 9129 diagnostic")
     args = parser.parse_args()
     if args.holdout and not args.previous:
         parser.error("--holdout requires --previous")
-    publish(args.pvt, args.mismatch, args.docs, args.historical_mismatch, args.previous, args.holdout)
+    if args.retest and not (args.previous and args.holdout):
+        parser.error("--retest requires --previous and a new --holdout cohort")
+    publish(args.pvt, args.mismatch, args.docs, args.historical_mismatch, args.previous, args.holdout, args.retest)
 
 
 if __name__ == "__main__":

@@ -983,12 +983,17 @@ def final_mismatch_section(mc: dict, source: Path, output: Path) -> str:
             + '<details open><summary>逐 Seed 核对 ±10 mV</summary>' + checkers + '</details>')
 
 
-def holdout_section(data: dict, source: Path, output: Path) -> str:
+def cohort_section(data: dict, source: Path, output: Path, *, retest: bool = False, new_roster: bool = False) -> str:
     summary = data["summary"]
     revisions = data["revision"]
     samples = data["samples"]
     count = len(samples)
     sides = (("previous", "上版 RC 后仿"), ("current", "本版 RC 后仿"))
+    identifier = "retest" if retest else "holdout"
+    title = f"历史批次回归 · {count} 个 Seed" if retest else f"独立验证 · {count} 个新 Seed"
+    scope = ("上一版独立批次在本轮用于定位与筛选。两版按同一 seed 逐点回归。" if retest else
+             "用历史样本筛选尺寸与布线，冻结两版寄生网表和仿真配置后才运行此批。" if new_roster else
+             "先用原 32 个 seed 筛选尺寸与布线，再冻结两版寄生网表和仿真配置。")
     polarities = ("negative", "positive")
     run_rows = [('', [cell(label), cell(f'{stats["correct"]}/{stats["total"]}'), cell(str(stats["wrong"])),
                        cell(f'{stats["unresolved"]} / {stats["reset_fail"]}'), cell(str(stats["energy_over"])),
@@ -1006,22 +1011,32 @@ def holdout_section(data: dict, source: Path, output: Path) -> str:
                                      cell(validation_value(run["delay_ps"])), cell(validation_value(run["energy_fj"])),
                                      cell(f'<div class="evidence-links">{validation_trace_links(run, source, output)}</div>')]))
         decisions = [cell(' → '.join(direct_decision(sample[side][key]) for side, _ in sides)) for key in polarities]
-        evidence = table(["测试", "结果", "延迟 (ps)", "能量 (fJ)", "原始证据"], details, "独立复测原始证据")
+        evidence = table(["测试", "结果", "延迟 (ps)", "能量 (fJ)", "原始证据"], details, "配对复测原始证据")
         classes = [validation_class([sample["current"][key] for key in polarities])]
         classes.extend(kind for kind, changed in changed_seeds.items() if seed in changed)
         rows.append((' '.join(classes), [cell(str(seed), cls="test-id"), *decisions,
                      cell(f'<details><summary>测量与证据</summary>{evidence}</details>')]))
     columns = ["Seed", "−10 mV · 上版 → 本版", "+10 mV · 上版 → 本版", "证据"]
-    cases = validation_filter("holdout-seeds", "独立 Seed 配对结果", rows, columns, revision=True)
+    cases = validation_filter(f"{identifier}-seeds", "Seed 配对结果", rows, columns, revision=True)
     witness = mismatch_waveform(data.get("example"))
     if witness:
         witness = '<details><summary>查看一次恢复判决的波形</summary>' + witness + '</details>'
-    return (f'<h3>独立验证 · {count} 个新 Seed</h3>'
-            f'<p class="muted">先用原 32 个 seed 筛选尺寸和布线。锁定两版寄生网表和仿真配置后，'
-            f'才用新 seed 在 TT、1.80 V、27 °C 下分别实测 ±10 mV，每版 {2 * count} 次。'
+    energy_detail = ""
+    if diagnostic := data.get("energy_witness"):
+        sample = next(row for row in samples if row["seed"] == diagnostic["seed"])
+        phase_rows = [("", [cell(label), *(cell(validation_value(diagnostic[side][key]))
+                       for key in ("evaluate_fj", "recharge_fj", "total_fj")),
+                       cell(f'<div class="evidence-links">{validation_trace_links(sample[side]["positive"], source, output)}</div>')])
+                      for side, label in sides]
+        energy_detail = (f'<details open><summary>TT · Seed {diagnostic["seed"]} · {diagnostic["dvin_mv"]:+g} mV</summary>'
+                         + table(["阶段", "评估 (fJ)", "预充 (fJ)", "整周期 (fJ)", "原始证据"],
+                                 phase_rows, "TT 能量定位与前后对比") + '</details>')
+    return (f'<h3>{title}</h3>'
+            f'<p class="muted">{scope}每版在 TT、1.80 V、27 °C 下实测 ±10 mV，共 {2 * count} 次。'
             f'逐次配对恢复 {len(revisions["recovered"])} 次，新增功能异常 {len(revisions["regressed"])} 次。</p>'
+            + energy_detail
             + table(["阶段", "判决正确", "误判", "未决 / 预充失败", "能量超限", "双极性正确 Seed", "全部指标通过"],
-                    run_rows, "独立 Seed 判决汇总")
+                    run_rows, "Seed 判决汇总")
             + f'<div class="evidence-links">{artifact_link("冻结记录与网表 SHA-256", data["freeze_url"], source, output)}</div>'
             + witness + '<details><summary>逐 Seed 核对 ±10 mV、日志与波形</summary>' + cases + '</details>')
 
@@ -1032,15 +1047,23 @@ def final_characterization(data: dict, source: Path, output: Path) -> str:
     before_mc = mc["summary"].get("previous")
     wrong = f'{before_mc["wrong"]} → {post_mc["wrong"]}' if before_mc else f'{post_mc["wrong"]}/64'
     holdout = data.get("holdout")
+    retest = data.get("retest")
     if holdout:
         old, new = (holdout["summary"][key] for key in ("previous", "current"))
         companion = metric(f'独立 Seed 误判（各 {new["total"]} 次）', f'{old["wrong"]} → {new["wrong"]}')
         holdout_link = '<a href="#holdout">独立 Seed 复测</a>'
-        independent = f'<div class="validation-section" id="holdout">{holdout_section(holdout, source, output)}</div>'
+        independent = f'<div class="validation-section" id="holdout">{cohort_section(holdout, source, output, new_roster=bool(retest))}</div>'
     else:
         companion = metric("失配后仿失调标准差", validation_value(post_mc["offset"]["stdev_mv"]), "mV")
         holdout_link = independent = ""
-    cards = (metric("PVT 后仿判决正确", f'{post_pvt["correct"]}/54'),
+    replay_link = replay = ""
+    primary = metric("PVT 后仿判决正确", f'{post_pvt["correct"]}/54')
+    if retest:
+        old, new = (retest["summary"][key] for key in ("previous", "current"))
+        primary = metric(f'历史 64 个 Seed 误判（各 {new["total"]} 次）', f'{old["wrong"]} → {new["wrong"]}')
+        replay_link = '<a href="#retest">历史 Seed 回归与 TT 能耗</a>'
+        replay = f'<div class="validation-section" id="retest">{cohort_section(retest, source, output, retest=True)}</div>'
+    cards = (primary,
              metric("PVT 后仿全部指标通过", f'{post_pvt["pass"]}/54'),
              metric("原 32 个 Seed 误判（各 64 次）", wrong), companion)
     return ('<section class="block method" id="post-layout"><h2>最终版 PVT 与器件失配</h2>'
@@ -1049,9 +1072,9 @@ def final_characterization(data: dict, source: Path, output: Path) -> str:
             '完整指标包含正确判决、1.2 ns 延迟和 250 fJ 核心能量门限。失配次数以各自样本为统计范围。</p>'
             f'<dl class="metrics">{"".join(cards)}</dl><div class="evidence-links">'
             f'{artifact_link("测量与失调 JSON", source.name, source, output)}{artifact_link("证据 SHA-256", "SHA256SUMS", source, output)}'
-            f'{artifact_link("器件抽样绑定核对", mc["binding_url"], source, output)}{holdout_link}</div>'
+            f'{artifact_link("器件抽样绑定核对", mc["binding_url"], source, output)}{replay_link}{holdout_link}</div>'
             f'<div class="validation-section">{final_pvt_section(pvt, source, output)}</div>'
-            f'<div class="validation-section">{final_mismatch_section(mc, source, output)}</div>{independent}</section>')
+            f'<div class="validation-section">{final_mismatch_section(mc, source, output)}</div>{replay}{independent}</section>')
 
 
 AXIS_LABELS = {"common_mode": "输入共模", "input_delta": "差分输入", "load": "输出负载"}

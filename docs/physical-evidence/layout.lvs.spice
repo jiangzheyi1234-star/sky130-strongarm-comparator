@@ -1,16 +1,16 @@
 * NGSPICE file created from strongarm.ext - technology: sky130A
 
 .subckt strongarm inp inn clk outp outn vdd vss
-X0 tail inp dinp vss sky130_fd_pr__nfet_01v8 ad=1.848 pd=13.76 as=1.848 ps=13.76 w=6.6 l=0.3
+X0 vss clk tail vss sky130_fd_pr__nfet_01v8 ad=0.6106 pd=4.15 as=0.6106 ps=4.15 w=1.72 l=0.15
 X1 dinn clk vdd vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X2 dinn inn tail vss sky130_fd_pr__nfet_01v8 ad=1.848 pd=13.76 as=1.848 ps=13.76 w=6.6 l=0.3
-X3 vdd clk dinp vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X4 vdd clk outn vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X5 vss clk tail vss sky130_fd_pr__nfet_01v8 ad=0.5325 pd=3.71 as=0.5325 ps=3.71 w=1.5 l=0.15
+X2 vdd clk dinp vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
+X3 vdd clk outn vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
+X4 outp outn dinn vss sky130_fd_pr__nfet_01v8 ad=0.3479 pd=2.67 as=0.3479 ps=2.67 w=0.98 l=0.15
+X5 dinp outp outn vss sky130_fd_pr__nfet_01v8 ad=0.3479 pd=2.67 as=0.3479 ps=2.67 w=0.98 l=0.15
 X6 outp outn vdd vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
 X7 outp clk vdd vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X8 vdd outp outn vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
-X9 dinp outp outn vss sky130_fd_pr__nfet_01v8 ad=0.3408 pd=2.63 as=0.3408 ps=2.63 w=0.96 l=0.15
-X10 outp outn dinn vss sky130_fd_pr__nfet_01v8 ad=0.3408 pd=2.63 as=0.3408 ps=2.63 w=0.96 l=0.15
+X8 tail inp dinp vss sky130_fd_pr__nfet_01v8 ad=1.728 pd=13.34 as=1.728 ps=13.34 w=6.4 l=0.33
+X9 vdd outp outn vdd sky130_fd_pr__pfet_01v8 ad=0.1491 pd=1.55 as=0.1491 ps=1.55 w=0.42 l=0.15
+X10 dinn inn tail vss sky130_fd_pr__nfet_01v8 ad=1.728 pd=13.34 as=1.728 ps=13.34 w=6.4 l=0.33
 .ends
 

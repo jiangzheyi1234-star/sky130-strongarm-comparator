@@ -29,7 +29,7 @@
 
 第一轮失配优化版进一步将输入 NMOS W/L 改为 5.30 / 0.22 µm，尾管宽度为 1.95 µm，再生 NMOS 为 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。两只输入 NMOS 的中心下移 0.40 µm，两只再生 PMOS 的中心上移 0.15 µm，使修改后的有源区、栅接触和局部互连满足间距。2.00 µm 列间距和 Metal4 时钟通道保持一致。 [失配定位与尺寸取舍](../README.md#10-mv-失配定位与优化)
 
-目前的版图扩大输入对 W/L 至 6.60 / 0.30 µm，尾管 W 为 1.50 µm，再生 NMOS W 为 0.96 µm。Metal4 时钟干线保留。输出采用镜像半主干及 Metal3/Metal1 跨接，缩短部分差分和尾管接触支路。 [筛选记录和约束](../README.md#第二轮尺寸与布线筛选)
+第二轮把输入对 W/L 扩到 6.60 / 0.30 µm，尾管 W 为 1.50 µm，再生 NMOS W 为 0.96 µm。Metal4 时钟干线保留。输出采用镜像半主干及 Metal3/Metal1 跨接，并缩短部分差分和尾管接触支路。第三轮保留这一走线结构，将输入对 W/L 改为 6.40 / 0.33 µm，尾管 W 增至 1.72 µm，再生 NMOS W 改为 0.98 µm。 [第三轮筛选记录](../README.md#第三轮再生能量与高温时序)
 
 ## 复现
 
@@ -44,4 +44,4 @@ STRONGARM_MAG=physical/layout/strongarm.mag STRONGARM_GDS=physical/layout/strong
 
 可在空工作目录将 `STRONGARM_GDS_IN` 指向导出的 GDS，再将同样的 Tcl 喂给 Magic 复核 stream。
 
-默认 `--variant balanced` 生成目前的版图。第一轮失配优化版、时序版和节能版分别用 `--variant robust`、`--variant timing`、`--variant energy` 生成，验证时用同名 `--design`。`--variant compact` 与 `--variant wide` 对应更早两版，验证时用 `--design baseline`。重建历史版时，将 `--out` 指向单独的目录并把对应文件传给验证脚本的 `--layout`。
+默认 `--variant refined` 生成目前的版图。用 `--variant balanced` 重建第二轮布局。第一轮失配优化版、时序版和节能版分别用 `--variant robust`、`--variant timing`、`--variant energy`，验证时用同名 `--design`。`--variant compact` 与 `--variant wide` 对应更早两版，验证时用 `--design baseline`。重建历史版时，将 `--out` 指向单独的目录并把对应文件传给验证脚本的 `--layout`。

@@ -1,17 +1,17 @@
 scale 1000 1 500000
-rnode "clk" 0 -2800.28 -2063 2951 0
-rnode "clk.t0" 0 34.1512 -2000 1870 0
-rnode "clk.n0" 0 380.511 -2000 2926 0
-rnode "clk.t1" 0 31.6547 -1600 2440 0
-rnode "clk.n1" 0 407.154 -1600 2926 0
-rnode "clk.t2" 0 50.1655 0 0 0
-rnode "clk.n2" 0 1031.57 0 2926 0
-rnode "clk.t3" 0 31.6547 1600 2440 0
-rnode "clk.n3" 0 798.994 1600 2926 0
-rnode "clk.t4" 0 34.4168 2000 1870 0
+rnode "clk" 0 -2855.12 -2063 2951 0
+rnode "clk.t0" 0 34.782 -2000 1870 0
+rnode "clk.n0" 0 387.539 -2000 2926 0
+rnode "clk.t1" 0 32.2394 -1600 2440 0
+rnode "clk.n1" 0 414.675 -1600 2926 0
+rnode "clk.t2" 0 45.8458 0 0 0
+rnode "clk.n2" 0 1059 0 2926 0
+rnode "clk.t3" 0 32.2394 1600 2440 0
+rnode "clk.n3" 0 813.752 1600 2926 0
+rnode "clk.t4" 0 35.0525 2000 1870 0
 resist "clk.n0" "clk.t0" 408
 resist "clk.n1" "clk.t1" 407.396
-resist "clk.n2" "clk.t2" 654.797
+resist "clk.n2" "clk.t2" 582.55
 resist "clk.n3" "clk.t3" 407.396
 resist "clk.n3" "clk.t4" 408.277
 resist "clk.n2" "clk.n3" 1.10588
@@ -19,113 +19,113 @@ resist "clk.n1" "clk.n2" 1.10588
 resist "clk.n0" "clk.n1" 0.276471
 resist "clk" "clk.n0" 0.0435441
 killnode "dinn"
-rnode "dinn.t1" 0 320.808 422 540 0
-rnode "dinn.t0" 0 16.7295 1615 2440 0
-rnode "dinn.t2" 0 41.8843 785 1300 0
-rnode "dinn.n0" 0 992.968 660 1420 0
-resist "dinn.n0" "dinn.t0" 724.215
-resist "dinn.n0" "dinn.t2" 239.203
-resist "dinn.t1" "dinn.n0" 32.7047
+rnode "dinn.t1" 0 447.946 430 410 0
+rnode "dinn.t0" 0 17.1416 1615 2440 0
+rnode "dinn.t2" 0 38.1045 785 1300 0
+rnode "dinn.n0" 0 946.858 660 1420 0
+resist "dinn.n0" "dinn.t0" 722.979
+resist "dinn.n0" "dinn.t2" 241.718
+resist "dinn.t1" "dinn.n0" 30.2009
 killnode "dinp"
-rnode "dinp.t1" 0 317.127 -422 540 0
-rnode "dinp.t0" 0 16.5375 -1615 2440 0
-rnode "dinp.t2" 0 41.4036 -785 1300 0
-rnode "dinp.n0" 0 981.572 -660 1420 0
-resist "dinp.n0" "dinp.t0" 724.215
-resist "dinp.n0" "dinp.t2" 239.203
-resist "dinp.t1" "dinp.n0" 32.7047
-rnode "inn" 0 -178.302 337 251 0
-rnode "inn.t0" 0 178.302 400 540 0
-resist "inn" "inn.t0" 877.859
-rnode "inp" 0 -161.724 -463 251 0
-rnode "inp.t0" 0 161.723 -400 540 0
-resist "inp" "inp.t0" 877.859
-rnode "outn" 0 -843.182 -2203 2051 0
-rnode "outn.t2" 0 9.22715 -1215 2050 0
-rnode "outn.n0" 0 152.87 -1340 2060 0
-rnode "outn.t4" 0 14.3041 1200 2050 0
-rnode "outn.t0" 0 9.11277 -2015 1870 0
-rnode "outn.n1" 0 126.578 -2140 2060 0
-rnode "outn.t1" 0 25.9292 -815 1300 0
-rnode "outn.n2" 0 207.919 -940 2060 0
-rnode "outn.t3" 0 17.7035 800 1300 0
-rnode "outn.n3" 0 279.538 800 2060 0
+rnode "dinp.t1" 0 444.86 -430 410 0
+rnode "dinp.t0" 0 17.0235 -1615 2440 0
+rnode "dinp.t2" 0 37.8419 -785 1300 0
+rnode "dinp.n0" 0 940.335 -660 1420 0
+resist "dinp.n0" "dinp.t0" 722.979
+resist "dinp.n0" "dinp.t2" 241.718
+resist "dinp.t1" "dinp.n0" 30.2009
+rnode "inn" 0 -197.455 337 251 0
+rnode "inn.t0" 0 197.456 400 410 0
+resist "inn" "inn.t0" 803.222
+rnode "inp" 0 -179.267 -463 251 0
+rnode "inp.t0" 0 179.267 -400 410 0
+resist "inp" "inp.t0" 803.222
+rnode "outn" 0 -881.794 -2203 2051 0
+rnode "outn.t2" 0 10.0813 -1215 2050 0
+rnode "outn.n0" 0 167.021 -1340 2060 0
+rnode "outn.t0" 0 9.51581 -2015 1870 0
+rnode "outn.n1" 0 102.805 -2140 2060 0
+rnode "outn.t1" 0 23.9194 -815 1300 0
+rnode "outn.n2" 0 213.924 -940 2060 0
+rnode "outn.t4" 0 15.4173 1200 2050 0
+rnode "outn.t3" 0 18.7674 800 1300 0
+rnode "outn.n3" 0 320.343 800 2280 0
 resist "outn.n0" "outn.t2" 720.227
-resist "outn.n3" "outn.t4" 404.988
-resist "outn.n1" "outn.t0" 719.665
-resist "outn.n2" "outn.t1" 239.578
-resist "outn.n3" "outn.t3" 514.2
-resist "outn.n2" "outn.n3" 1.23909
+resist "outn.n1" "outn.t0" 719.366
+resist "outn.n2" "outn.t1" 243.737
+resist "outn.n3" "outn.t4" 404.278
+resist "outn.n3" "outn.t3" 492.438
+resist "outn.n2" "outn.n3" 1.34876
 resist "outn.n0" "outn.n2" 0.284848
 resist "outn.n1" "outn.n0" 0.569697
 resist "outn" "outn.n1" 0.0448636
-rnode "outp" 0 -829.229 -1263 2271 0
-rnode "outp.t3" 0 13.694 -1200 2050 0
-rnode "outp.n0" 0 81.9101 -1200 2280 0
-rnode "outp.t2" 0 8.8696 1215 2050 0
-rnode "outp.n1" 0 269.837 1340 2280 0
-rnode "outp.t4" 0 17.4404 -800 1300 0
-rnode "outp.n2" 0 188.178 -800 2280 0
-rnode "outp.t1" 0 25.7446 815 1300 0
-rnode "outp.n3" 0 214.572 940 2280 0
-rnode "outp.t0" 0 8.98421 2015 1870 0
-resist "outp.n0" "outp.t3" 403.994
-resist "outp.n1" "outp.t2" 719.518
-resist "outp.n2" "outp.t4" 514.888
-resist "outp.n3" "outp.t1" 240.265
-resist "outp.n1" "outp.t0" 720.113
-resist "outp.n3" "outp.n1" 0.284848
-resist "outp.n2" "outp.n3" 1.23909
-resist "outp.n0" "outp.n2" 0.284848
-resist "outp" "outp.n0" 0.0448636
+rnode "outp" 0 -931.534 2185 2051 0
+rnode "outp.t3" 0 15.5313 -1200 2050 0
+rnode "outp.t4" 0 18.9062 -800 1300 0
+rnode "outp.n0" 0 337.91 -800 2280 0
+rnode "outp.t2" 0 10.1558 1215 2050 0
+rnode "outp.n1" 0 168.257 1340 2060 0
+rnode "outp.t1" 0 24.0963 815 1300 0
+rnode "outp.n2" 0 244.468 940 2060 0
+rnode "outp.t0" 0 9.58621 2015 1870 0
+rnode "outp.n3" 0 102.623 2140 2060 0
+resist "outp.n0" "outp.t3" 404.278
+resist "outp.n0" "outp.t4" 492.438
+resist "outp.n2" "outp.n0" 17.6915
+resist "outp.n1" "outp.t2" 720.227
+resist "outp.n2" "outp.t1" 243.737
+resist "outp.n3" "outp.t0" 719.366
+resist "outp" "outp.n3" 0.0320455
+resist "outp.n3" "outp.n1" 0.569697
+resist "outp.n1" "outp.n2" 0.284848
 killnode "tail"
-rnode "tail.t1" 0 337.858 378 540 0
-rnode "tail.t2" 0 335.309 -378 540 0
-rnode "tail.t0" 0 85.2638 -15 0 0
-rnode "tail.n0" 0 1068.62 -140 860 0
-resist "tail.n0" "tail.t2" 33.9734
-resist "tail.n0" "tail.t0" 106.245
-resist "tail.t1" "tail.n0" 34.1728
-rnode "vdd" 0 -21489.1 -2303 3231 0
-rnode "vdd.n0" 0 145.579 -2240 3240 0
-rnode "vdd.t1" 0 18.5721 -1985 1870 0
-rnode "vdd.n1" 0 531.926 -1860 3240 0
-rnode "vdd.t3" 0 17.6191 -1585 2440 0
-rnode "vdd.n2" 0 414.007 -1460 3240 0
-rnode "vdd.t11" 0 18.255 -1185 2050 0
-rnode "vdd.n3" 0 854.866 -1060 3240 0
-rnode "vdd.t9" 0 18.255 1185 2050 0
-rnode "vdd.n4" 0 854.866 1060 3240 0
-rnode "vdd.t5" 0 17.6191 1585 2440 0
-rnode "vdd.n5" 0 414.007 1460 3240 0
-rnode "vdd.t7" 0 18.5721 1985 1870 0
-rnode "vdd.n6" 0 697.907 1860 3240 0
-rnode "vdd.n7" 0 25.8009 2240 2640 0
-rnode "vdd.n8" 0 8.63348 2240 2720 0
-rnode "vdd.n9" 0 38.6963 2240 2720 0
-rnode "vdd.n10" 0 30.2172 2240 2680 0
-rnode "vdd.n11" 0 8.63348 2240 2680 0
-rnode "vdd.n12" 0 30.5575 2240 2760 0
-rnode "vdd.n13" 0 1017.13 2240 2760 0
-rnode "vdd.n14" 0 1017.13 -2240 2760 0
-rnode "vdd.n15" 0 20.8754 -2240 2760 0
-rnode "vdd.n16" 0 35.1756 -2240 2600 0
-rnode "vdd.n17" 0 30.0511 -2240 2680 0
-rnode "vdd.n18" 0 30.2172 -2240 2680 0
-rnode "vdd.n19" 0 21.1828 -2240 2640 0
-rnode "vdd.n20" 0 8.63348 -2240 2720 0
-rnode "vdd.n21" 0 38.6963 -2240 2720 0
-rnode "vdd.n22" 0 86.1948 -2240 2800 0
-rnode "vdd.n23" 0 8.63348 -2240 2680 0
-rnode "vdd.t0" 0 1122.35 -2000 1870 0
-rnode "vdd.t2" 0 1402.94 -1600 2440 0
-rnode "vdd.t10" 0 4910.29 -1200 2050 0
-rnode "vdd.t8" 0 4910.29 1200 2050 0
-rnode "vdd.t4" 0 1402.94 1600 2440 0
-rnode "vdd.t6" 0 1122.35 2000 1870 0
-rnode "vdd.n24" 0 34.7498 2240 2760 0
-rnode "vdd.n25" 0 16.1768 2240 2760 0
-rnode "vdd.n26" 0 88.4371 2240 2800 0
+rnode "tail.t1" 0 397.81 370 410 0
+rnode "tail.t2" 0 394.748 -370 410 0
+rnode "tail.t0" 0 69.0668 -15 0 0
+rnode "tail.n0" 0 1043.98 -140 860 0
+resist "tail.n0" "tail.t2" 28.4505
+resist "tail.n0" "tail.t0" 111.123
+resist "tail.t1" "tail.n0" 28.6503
+rnode "vdd" 0 -21516.1 -2303 3231 0
+rnode "vdd.n0" 0 145.763 -2240 3240 0
+rnode "vdd.t1" 0 18.5955 -1985 1870 0
+rnode "vdd.n1" 0 532.596 -1860 3240 0
+rnode "vdd.t3" 0 17.6413 -1585 2440 0
+rnode "vdd.n2" 0 414.528 -1460 3240 0
+rnode "vdd.t11" 0 18.278 -1185 2050 0
+rnode "vdd.n3" 0 855.943 -1060 3240 0
+rnode "vdd.t9" 0 18.278 1185 2050 0
+rnode "vdd.n4" 0 855.943 1060 3240 0
+rnode "vdd.t5" 0 17.6413 1585 2440 0
+rnode "vdd.n5" 0 414.528 1460 3240 0
+rnode "vdd.t7" 0 18.5955 1985 1870 0
+rnode "vdd.n6" 0 698.786 1860 3240 0
+rnode "vdd.n7" 0 25.8334 2240 2640 0
+rnode "vdd.n8" 0 8.64436 2240 2720 0
+rnode "vdd.n9" 0 38.745 2240 2720 0
+rnode "vdd.n10" 0 30.2553 2240 2680 0
+rnode "vdd.n11" 0 8.64436 2240 2680 0
+rnode "vdd.n12" 0 30.596 2240 2760 0
+rnode "vdd.n13" 0 1018.41 2240 2760 0
+rnode "vdd.n14" 0 1018.41 -2240 2760 0
+rnode "vdd.n15" 0 20.9017 -2240 2760 0
+rnode "vdd.n16" 0 35.2199 -2240 2600 0
+rnode "vdd.n17" 0 30.089 -2240 2680 0
+rnode "vdd.n18" 0 30.2553 -2240 2680 0
+rnode "vdd.n19" 0 21.2095 -2240 2640 0
+rnode "vdd.n20" 0 8.64436 -2240 2720 0
+rnode "vdd.n21" 0 38.745 -2240 2720 0
+rnode "vdd.n22" 0 86.3034 -2240 2800 0
+rnode "vdd.n23" 0 8.64436 -2240 2680 0
+rnode "vdd.t0" 0 1123.77 -2000 1870 0
+rnode "vdd.t2" 0 1404.71 -1600 2440 0
+rnode "vdd.t10" 0 4916.48 -1200 2050 0
+rnode "vdd.t8" 0 4916.48 1200 2050 0
+rnode "vdd.t4" 0 1404.71 1600 2440 0
+rnode "vdd.t6" 0 1123.77 2000 1870 0
+rnode "vdd.n24" 0 34.7936 2240 2760 0
+rnode "vdd.n25" 0 16.1972 2240 2760 0
+rnode "vdd.n26" 0 88.5485 2240 2800 0
 resist "vdd.n1" "vdd.t1" 721.043
 resist "vdd.n2" "vdd.t3" 720.152
 resist "vdd.n3" "vdd.t11" 720.762
@@ -221,13 +221,13 @@ rnode "vss.n39" 0 0 -250 -790 0
 rnode "vss.n40" 0 0 -250 -710 0
 rnode "vss.n41" 0 0 -250 -750 0
 rnode "vss.t0" 0 0 0 0 0
-rnode "vss.t3" 0 0 400 540 0
+rnode "vss.t3" 0 0 400 410 0
 rnode "vss.t2" 0 0 800 1300 0
 rnode "vss.n42" 0 0 250 -750 0
 rnode "vss.n43" 0 0 250 -750 0
 rnode "vss.n44" 0 0 250 -710 0
 rnode "vss.n45" 0 0 250 -720 0
-resist "vss.n1" "vss.t1" 106.969
+resist "vss.n1" "vss.t1" 110.988
 resist "vss.n15" "vss.n12" 112.571
 resist "vss.n14" "vss.n15" 112.571
 resist "vss.n0" "vss.n19" 10.6941
@@ -264,8 +264,8 @@ resist "vss.n39" "vss.n38" 9.3
 resist "vss.n26" "vss.t2" 410.788
 resist "vss.n23" "vss.n26" 73.029
 resist "vss.n21" "vss.n23" 73.029
-resist "vss.n21" "vss.t3" 136.929
-resist "vss.t3" "vss.t0" 492.946
+resist "vss.n21" "vss.t3" 255.602
+resist "vss.t3" "vss.t0" 374.274
 resist "vss.n11" "vss.t0" 684.647
 resist "vss.n8" "vss.n11" 73.029
 resist "vss.n6" "vss.n8" 73.029
@@ -310,29 +310,29 @@ device msubckt sky130_fd_pr__pfet_01v8 -1215 2008 -1214 2009  "vdd.t10" "outp.t3
 device msubckt sky130_fd_pr__pfet_01v8 1185 2008 1186 2009  "vdd.t8" "outn.t4" 60 0 "vdd.t9" 84 5964,310 "outp.t2" 84 5964,310
 device msubckt sky130_fd_pr__pfet_01v8 -2015 1828 -2014 1829  "vdd.t0" "clk.t0" 60 0 "outn.t0" 84 5964,310 "vdd.t1" 84 5964,310
 device msubckt sky130_fd_pr__pfet_01v8 1985 1828 1986 1829  "vdd.t6" "clk.t4" 60 0 "vdd.t7" 84 5964,310 "outp.t0" 84 5964,310
-device msubckt sky130_fd_pr__nfet_01v8 -815 1190 -814 1191  "vss.t2" "outp.t4" 60 0 "outn.t1" 220 15620,582 "dinp.t2" 220 15620,582
-device msubckt sky130_fd_pr__nfet_01v8 785 1190 786 1191  "vss.t2" "outn.t3" 60 0 "dinn.t2" 220 15620,582 "outp.t1" 220 15620,582
-device msubckt sky130_fd_pr__nfet_01v8 -422 10 -421 11  "vss.t3" "inp.t0" 88 0 "dinp.t1" 1060 67840,2248 "tail.t2" 1060 67840,2248
-device msubckt sky130_fd_pr__nfet_01v8 -15 -195 -14 -194  "vss.t0" "clk.t2" 60 0 "tail.t0" 390 27690,922 "vss.t1" 390 27690,922
-device msubckt sky130_fd_pr__nfet_01v8 378 10 379 11  "vss.t3" "inn.t0" 88 0 "tail.t1" 1060 67840,2248 "dinn.t1" 1060 67840,2248
-cap "clk" "dinn.n0" 254.759
-cap "clk" "dinp.n0" 254.857
-cap "clk" "tail.n0" 374.154
-cap "dinn.n0" "dinp.n0" 32.0762
-cap "dinn.n0" "inn" 413.348
-cap "dinn.n0" "inp" 0.0820482
-cap "dinn.n0" "outn" 288.971
-cap "dinn.n0" "outp" 307.559
-cap "dinn.n0" "tail.n0" 666.07
-cap "dinn.n0" "vdd" 1000.58
-cap "dinp.n0" "inn" 0.0820482
-cap "dinp.n0" "inp" 413.348
-cap "dinp.n0" "outn" 457.569
-cap "dinp.n0" "outp" 172.103
-cap "dinp.n0" "tail.n0" 668.264
-cap "dinp.n0" "vdd" 988.667
-cap "inn" "tail.n0" 571.835
-cap "inp" "tail.n0" 624.619
-cap "outn" "tail.n0" 47.359
-cap "outp" "tail.n0" 0.779349
-cap "tail.n0" "vdd" 65.9008
+device msubckt sky130_fd_pr__nfet_01v8 -815 1204 -814 1205  "vss.t2" "outp.t4" 60 0 "outn.t1" 192 13632,526 "dinp.t2" 192 13632,526
+device msubckt sky130_fd_pr__nfet_01v8 785 1204 786 1205  "vss.t2" "outn.t3" 60 0 "dinn.t2" 192 13632,526 "outp.t1" 192 13632,526
+device msubckt sky130_fd_pr__nfet_01v8 -430 -250 -429 -249  "vss.t3" "inp.t0" 120 0 "dinp.t1" 1320 73920,2752 "tail.t2" 1320 73920,2752
+device msubckt sky130_fd_pr__nfet_01v8 -15 -150 -14 -149  "vss.t0" "clk.t2" 60 0 "tail.t0" 300 21300,742 "vss.t1" 300 21300,742
+device msubckt sky130_fd_pr__nfet_01v8 370 -250 371 -249  "vss.t3" "inn.t0" 120 0 "tail.t1" 1320 73920,2752 "dinn.t1" 1320 73920,2752
+cap "clk" "dinn.n0" 89.7984
+cap "clk" "dinp.n0" 89.7984
+cap "clk" "tail.n0" 331.832
+cap "dinn.n0" "dinp.n0" 10.4451
+cap "dinn.n0" "inn" 603.18
+cap "dinn.n0" "inp" 0.0815899
+cap "dinn.n0" "outn" 40.9138
+cap "dinn.n0" "outp" 491.313
+cap "dinn.n0" "tail.n0" 730.455
+cap "dinn.n0" "vdd" 661.234
+cap "dinp.n0" "inn" 0.0815899
+cap "dinp.n0" "inp" 603.18
+cap "dinp.n0" "outn" 491.308
+cap "dinp.n0" "outp" 40.9138
+cap "dinp.n0" "tail.n0" 736.746
+cap "dinp.n0" "vdd" 661.234
+cap "inn" "tail.n0" 426.596
+cap "inp" "tail.n0" 466.336
+cap "outn" "tail.n0" 28.7001
+cap "outp" "tail.n0" 17.0591
+cap "tail.n0" "vdd" 44.8584

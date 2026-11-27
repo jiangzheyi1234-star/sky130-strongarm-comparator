@@ -47,7 +47,7 @@
 
 方向验证分两步。在原器件尺寸上试做镜像输出布线和较短的差分支路，关闭失配后的 TT 阈值从约 −3.20 mV 收窄到 0～+0.5 mV，32 个种子的固定输入误判由 15 次降到 12 次。在输入对面积更大的候选上继续调整尾管、再生管和预充管，并按原来的 FF 能量和 SS 延迟实际复验。
 
-第一轮把输入对单管 W/L 从 3.80/0.15 µm 调整到 5.30/0.22 µm，几何栅面积约翻倍。尾管宽度从 2.15 调至 1.95 µm，再生 NMOS 从 1.20 调至 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。相应移动两侧输入管和再生 PMOS，保留 2.00 µm 列间距和 Metal4 时钟通道。相同条件下 SS 负输入为 728.78 ps，FF 的正、负输入分别为 231.61、242.85 fJ。 [第一轮代表工况](../docs/physical-evidence/initial/physical.json) · [全工况与失配复跑](verify/README.md#最终版全工况与失配复跑)
+第一轮把输入对单管 W/L 从 3.80/0.15 µm 调整到 5.30/0.22 µm，几何栅面积约翻倍。尾管宽度从 2.15 调至 1.95 µm，再生 NMOS 从 1.20 调至 1.10 µm，再生 PMOS 和预充 PMOS 均为 0.42 µm。相应移动两侧输入管和再生 PMOS，保留 2.00 µm 列间距和 Metal4 时钟通道。相同条件下 SS 负输入为 728.78 ps，FF 的正、负输入分别为 231.61、242.85 fJ。 [第一轮代表工况](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/75b8a8f2ac453e853511b4bdb5cc746c1e2e6cd4/docs/physical-evidence/physical.json) · [全工况与失配复跑](verify/README.md#最终版全工况与失配复跑)
 
 第一轮版图重跑 DRC、LVS 与 PEX，源版图与 GDS 回读均为 0 违规，LVS 匹配 11 管、10 个网络及 7 个端口，PEX 含 165 个电阻和 119 个非零电容。同尺寸原理图与 RC 均通过全部 54 组 PVT。全矩阵中最慢为 SS、1.62 V、85 °C 的负输入 761.09 ps，代表 SS 低温点为 728.78 ps。
 
@@ -70,7 +70,20 @@
 
 入选版采用镜像输出半主干与分层跨接，并缩短内部差分接触支路。输入对单管栅极面积从 1.166 增至 1.980 µm²，尾管缩至 1.50 µm，再生 NMOS 为 0.96 µm。它恢复原三条 −10 mV 错例，在 seed 3417 的 +10 mV 测量新增一次误判。与其他同为 1/64 次误判的候选相比，入选版兼顾了更接近 740 ps 的 SS 延迟和至少 5.28 fJ 的 FF 能量余量。
 
-两版 RC 采用原 32 个 seed 配对比较，误判由 3/64 降至 1/64。冻结 PEX 后，用独立 64 个 seed 再比较，误判由 11/128 降至 6/128。54 组 PVT 后仿全部达标，最慢点移到 SS、1.62 V、85 °C、+10 mV，为 798.59 ps。源版图和 GDS 回读均为 0 处 DRC 违规，LVS 匹配，PEX 为 165R/120C。 [逐条件测量与证据](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#post-layout)
+两版 RC 采用原 32 个 seed 配对比较，误判由 3/64 降至 1/64。冻结 PEX 后，用独立 64 个 seed 再比较，误判由 11/128 降至 6/128。54 组 PVT 后仿全部达标，最慢点移到 SS、1.62 V、85 °C、+10 mV，为 798.59 ps。源版图和 GDS 回读均为 0 处 DRC 违规，LVS 匹配，PEX 为 165R/120C。 [第二轮封存数据](https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/a1b7b042337be525f5a11abe2c7baaf61bacc41c/docs/post-layout/comparison.json)
+
+## 第三轮再生能量与高温时序
+
+Seed 9129 在 TT 的 +10 mV 试验中判决正确，能量为 266.72 fJ。用原波形按时钟下降沿拆分供电积分，并在诊断副本中用 0 V 探针查看再生 PMOS 支路。两个输出在约 0.8 V 附近短暂停留，评估阶段额外耗能。用原种子、原激励和重新提取的布局筛选了尾电流、再生管和输出跨接。 [TT 能耗定位](verify/tt_9129_diagnosis.md)
+
+| 实际 PEX 筛选（尺寸单位 µm） | TT 9129 +10 mV (fJ) | SS 高温两极性最慢 (ps) | FF 两极性最高 (fJ) | 历史 64 个 seed 误判 | 历史批次能量超限 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 输入 6.60/0.30，尾管 1.64，再生 NMOS 1.04、PMOS 0.44 | 238.31 | 758.59 | 246.60 | 9/128 | 0 |
+| 输入 6.60/0.32，尾管 1.70，再生 NMOS 0.98 | 237.18 | 759.08 | 247.82 | 5/128 | 1 |
+| 输入 6.40/0.33，尾管 1.68，再生 NMOS 0.98 | 234.87 | 770.03 | 247.15 | 5/128 | 0 |
+| **输入 6.40/0.33，尾管 1.72，再生 NMOS 0.98** | **234.92** | **763.33** | **247.33** | **5/128** | **0** |
+
+将输入对单管的几何栅面积从 1.980 增至 2.112 µm²，并增宽尾管，保留原来的差分输出跨接层次。入选版在历史批次恢复了 seed 9133 的 −10 mV 判决，其余五条误判保留。锁定 PEX 后另用 64 个新 seed 测试。 [历史批次、能量与波形](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#retest) · [新样本测试](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#holdout)
 
 ## 复跑方法
 
@@ -96,6 +109,6 @@ python3 py/publish_physical.py results/layout-replay --docs results/physical-sit
   --baseline docs/physical-evidence/initial --energy-breakdown results/layout-comparison.json --focus ss-n
 ```
 
-已有相同模型的上版批次时，可按上述两条命令重建优化前后的对照。从公开版本重建页面时，可将 `docs/physical-evidence/initial` 作为第一轮失配优化版证据目录。单独发布一次物理验证时，省略基线和分段数据参数。
+已有相同模型的上版批次时，可按上述命令重建优化前后的对照。`docs/physical-evidence/initial` 保存第二轮的 `balanced` 基线。单独发布一次物理验证时，省略基线和分段数据参数。
 
 [在线版图与后仿真](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#physical) · [Magic 电阻提取说明](http://opencircuitdesign.com/magic/commandref/extresist.html) · [Open PDKs SKY130 工艺支持](https://github.com/fossi-foundation/open-pdks/tree/main/sky130)

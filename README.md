@@ -21,28 +21,23 @@
 
 标称数据使用 TT、1.8 V、27 °C、0.95 V 共模、±10 mV 输入差分及每侧 20 fF 负载。这批尺寸扫描、54 点 PVT 和局部失配数据对应初始原理图的选型。下节展示实际版图及配对后仿。 [PVT 数据](docs/evidence/pvt.csv) · [失配数据](docs/evidence/monte_carlo.csv)
 
-## 版图与后仿真
+## 最新版寄生后仿
 
-沿用 11 管 StrongARM。用分时钟阶段的供电积分定位 FF 能量超限，调整 Metal4 时钟布线和器件尺寸。随后对 ±10 mV 的误判做失配参数隔离，扩大输入对 W/L、接触边界、尾管和差分走线的实际版图搜索。
+沿用 11 管 StrongARM、相同激励与测量门限。对 seed 9129 的供电波形分段积分，并通过内部节点与电流探针定位再生级长时间导通。以实际重新提取的网表筛选尺寸和走线。 [能量定位和隔离试验](physical/verify/tt_9129_diagnosis.md) · [本版原理图网表](spice/strongarm_refined.sp)
 
-| 代表工况（RC 后仿） | 上版 | 本版 |
+| 指标 | 上版 | 本版 |
 | --- | ---: | ---: |
-| SS · 1.62 V · −40 °C · −10 mV 延迟 | 728.78 ps | **720.02 ps** |
-| FF · 1.89 V · 85 °C · +10 mV 能量 | 231.61 fJ | **244.17 fJ** |
-| FF · 1.89 V · 85 °C · −10 mV 能量 | 242.85 fJ | **244.72 fJ** |
+| TT seed 9129 · +10 mV 能量 | 266.72 fJ | **234.92 fJ** |
+| 54 点 PVT 最慢延迟 | 798.59 ps | **763.34 ps** |
+| FF · 1.89 V · 85 °C · +10 mV 能量 | 244.17 fJ | **246.78 fJ** |
+| FF · 1.89 V · 85 °C · −10 mV 能量 | 244.72 fJ | **247.35 fJ** |
+| 原 32 个 seed · ±10 mV 误判 | 1/64 | **1/64** |
+| 历史 64 个 seed · ±10 mV 误判 | 6/128 | **5/128** |
+| 独立 64 个新 seed · ±10 mV 误判 | 3/128 | **2/128** |
 
-源版图与 GDS 回读均为 **0 处 DRC 违规**，Netgen LVS 匹配 **11 个器件、10 个网络、7 个端口**，分布式 RC 网表含 **165 个电阻、120 个非零电容**。 [SPICE 网表](spice/strongarm_balanced.sp) · [版图与优化记录](physical/README.md)
+**54/54 组 PVT 后仿**达到判决、时序和能量门限。最慢点是 SS、1.62 V、85 °C、+10 mV。源版图与 GDS 回读均为 **0 处 DRC 违规**，Netgen LVS 唯一匹配 11 个器件、10 个网络和 7 个端口。分布式 PEX 含 165 个电阻及 120 个非零电容。
 
-## 最终版全工况与失配验证
-
-TT、SS、FF 与 3 个供电电压、3 个温度及两种输入极性做全组合。**54/54 组 RC 后仿**同时通过判决、延迟与能量门限。全矩阵最慢有效延迟为 **798.59 ps**（SS、1.62 V、85 °C、+10 mV），最高能量为 **244.72 fJ**。
-
-| 局部失配样本（TT、1.80 V、27 °C） | 上版 ±10 mV 误判 | 本版 ±10 mV 误判 |
-| --- | ---: | ---: |
-| 原 32 个 seed，参与设计筛选 | 3/64 | **1/64** |
-| 独立 64 个 seed，冻结两版后复测 | 11/128 | **6/128** |
-
-原 32 个 seed 另用同一个 seed 二分提取失调，RC 后仿样本标准差为 **8.04 → 5.93 mV**。独立批次逐个施加真实的两种输入极性，每版保留 128 次判决记录。按相同 seed 与极性配对，独立批次恢复 **11** 次、新增功能异常 **6** 次。Seed 9129 的 +10 mV 后仿判决正确，能量从 199.10 fJ 变为 266.72 fJ，单独启动复跑的波形与该批次逐字节一致。 [该点的本版波形](docs/post-layout/holdout/runs/current-9129/positive.dat.gz) · [测量说明](physical/verify/README.md#最终版全工况与失配复跑) · [独立 Seed 工作台](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#holdout) · [冻结记录](docs/post-layout/holdout/freeze.json)
+历史 64 个 seed 已参与本轮筛选，复跑时逐字节核对了上版的 128 条归档波形。新批的 64 个 seed 在两版 PEX 冻结后执行。工作台可查判决、能量超限、逐点日志与波形。 [历史批次与 TT 能耗](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#retest) · [独立新样本](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#holdout) · [版图与复跑方法](physical/README.md)
 
 ## 复跑
 

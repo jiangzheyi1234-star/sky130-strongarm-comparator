@@ -1,12 +1,12 @@
-* SKY130 1.8 V clocked differential StrongARM comparator, robust sizing for lower input mismatch.
+* SKY130 1.8 V clocked differential StrongARM comparator, balanced input and output layout.
 * Numeric dimensions are in um. The simulation deck sets .option scale=1e-6.
 * CLK low precharges DINP, DINN, OUTN and OUTP; CLK high evaluates.
 * For INP > INN the DINP branch discharges first, pulling OUTN low.
 * The opposite branch keeps OUTP high, so sign(OUTP-OUTN) is the decision.
 * The outputs are dynamic, valid in the evaluate phase after regeneration.
 
-.subckt strongarm inp inn clk outp outn vdd vss params: win=5.3 wdelta=0 lin=0.22
-+ wtail=1.95 ltail=0.15 wnreg=1.1 lnreg=0.15 wpreg=0.42 lpreg=0.15
+.subckt strongarm inp inn clk outp outn vdd vss params: win=6.6 wdelta=0 lin=0.3
++ wtail=1.5 ltail=0.15 wnreg=0.96 lnreg=0.15 wpreg=0.42 lpreg=0.15
 + wreset=0.42 lreset=0.15
 
 * Input pair. WDELTA is the total deliberately imposed width difference.

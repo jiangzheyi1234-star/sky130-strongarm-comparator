@@ -18,15 +18,15 @@ inp                                      0.955
 inn                                      0.945
 clk                                          0
 xcmp.dinp                                  1.8
-xcmp.tail                             0.735613
+xcmp.tail                             0.737164
 xcmp.dinn                                  1.8
 outn                                       1.8
 outp                                       1.8
 vclk#branch                                  0
 vinn#branch                                  0
 vinp#branch                                  0
-vsup#branch                       -1.32267e-11
+vsup#branch                       -1.31721e-11
 
 
-No. of Data Rows : 2426
+No. of Data Rows : 2429
 ngspice-47 done

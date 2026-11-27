@@ -4,8 +4,8 @@ SKY130 StrongARM characterization mc-3408-threshold-13-post
 .include "../../netlist/strongarm.aligned.pex.spice"
 .temp 27
 VSUP vdd 0 1.8
-VINP inp 0 0.949013671875
-VINN inn 0 0.950986328125
+VINP inp 0 0.948857421875
+VINN inn 0 0.951142578125
 VCLK clk 0 PULSE(0 1.8 5n 100p 100p 8n 20n)
 Xcmp inp inn clk outp outn vdd 0 strongarm
 CLOADP outp 0 20f

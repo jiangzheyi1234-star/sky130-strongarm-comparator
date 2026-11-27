@@ -13,45 +13,45 @@ PROBE_xinp
  BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
       model xcmp.xinp:sky130_fd_p
 
-       vth0              0.599816
-       toxe            4.1478e-09
-       voff              -0.10127
+       vth0              0.599824
+       toxe           4.14781e-09
+       voff             -0.101329
          u0             0.0261539
 
 PROBE_xinn
  BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
       model xcmp.xinn:sky130_fd_p
 
-       vth0              0.600821
-       toxe           4.14355e-09
-       voff            -0.0957483
+       vth0              0.600797
+       toxe           4.14369e-09
+       voff             -0.095982
          u0             0.0261539
 
 PROBE_xtail
  BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
       model xcmp.xtail:sky130_fd_
 
-       vth0              0.437124
-       toxe           4.17509e-09
-       voff             -0.228588
-         u0             0.0297908
+       vth0              0.458598
+       toxe           4.17457e-09
+       voff             -0.209991
+         u0              0.033094
 
 PROBE_xnl
  BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
       model xcmp.xnl:sky130_fd_pr
 
-       vth0              0.402991
-       toxe           4.09519e-09
-       voff             -0.186797
+       vth0              0.403076
+       toxe           4.09574e-09
+       voff              -0.18701
          u0             0.0265708
 
 PROBE_xnr
  BSIM4v5 models (Berkeley Short Channel IGFET Model-4)
       model xcmp.xnr:sky130_fd_pr
 
-       vth0              0.420963
-       toxe             4.173e-09
-       voff             -0.229707
+       vth0              0.420863
+       toxe           4.17274e-09
+       voff             -0.229479
          u0             0.0265708
 
 PROBE_xpl
