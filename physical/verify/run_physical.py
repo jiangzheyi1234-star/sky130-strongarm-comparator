@@ -35,6 +35,7 @@ class PhysicalDesign:
 
 
 DESIGNS = {
+    "timing": PhysicalDesign("strongarm_timing.sp", 3.8, 2.15),
     "energy": PhysicalDesign("strongarm_eco.sp", 2.8, 2.35),
     "baseline": PhysicalDesign("strongarm.sp", 4.0, 4.5),
 }
@@ -343,7 +344,7 @@ def run_pipeline(args) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--layout", type=Path, default=ROOT / "physical/layout/strongarm.mag")
-    parser.add_argument("--design", choices=DESIGNS, default="energy", help="match the ECO or a baseline layout")
+    parser.add_argument("--design", choices=DESIGNS, default="timing", help="match the timing ECO, previous energy ECO or a baseline layout")
     parser.add_argument("--pdk", type=Path, required=True, help="installed SKY130A PDK root")
     parser.add_argument("--models", type=Path, default=ROOT / ".tools/sky130-comparator.lib.spice")
     parser.add_argument("--magic", default="magic")

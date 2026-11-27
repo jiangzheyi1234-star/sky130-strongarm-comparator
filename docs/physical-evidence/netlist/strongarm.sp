@@ -1,12 +1,12 @@
-* SKY130 1.8 V clocked differential StrongARM comparator, energy ECO sizing.
+* SKY130 1.8 V clocked differential StrongARM comparator, timing ECO sizing.
 * Numeric dimensions are in um. The simulation deck sets .option scale=1e-6.
 * CLK low precharges DINP, DINN, OUTN and OUTP; CLK high evaluates.
 * For INP > INN the DINP branch discharges first, pulling OUTN low.
 * The opposite branch keeps OUTP high, so sign(OUTP-OUTN) is the decision.
 * The outputs are dynamic, valid in the evaluate phase after regeneration.
 
-.subckt strongarm inp inn clk outp outn vdd vss params: win=2.8 wdelta=0 lin=0.18
-+ wtail=2.35 ltail=0.15 wnreg=1.2 lnreg=0.15 wpreg=0.55 lpreg=0.15
+.subckt strongarm inp inn clk outp outn vdd vss params: win=3.8 wdelta=0 lin=0.15
++ wtail=2.15 ltail=0.15 wnreg=1.2 lnreg=0.15 wpreg=0.55 lpreg=0.15
 + wreset=0.5 lreset=0.15
 
 * Input pair. WDELTA is the total deliberately imposed width difference.

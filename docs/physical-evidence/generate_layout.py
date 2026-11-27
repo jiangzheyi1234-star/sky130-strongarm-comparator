@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 GRID_NM = 5
-ACTIVE_REACH_NM = {"energy": 430, "compact": 450, "wide": 1130}
+ACTIVE_REACH_NM = {"timing": 430, "energy": 430, "compact": 450, "wide": 1130}
 BASELINE_PITCH_NM = 3000
 ENERGY_PITCH_NM = 2000
 CLOCK_STACK_CLEARANCE_NM = 955
@@ -101,6 +101,29 @@ ENERGY_WIDTH_NM = {
     "XPL": 550, "XPR": 550, "XRIP": 500, "XRIN": 500, "XRON": 500, "XROP": 500,
 }
 ENERGY_ROW_NM = {"XPL": 10100, "XPR": 10100, "XRON": 9350, "XROP": 9350}
+
+
+@dataclass(frozen=True)
+class RoutedLayout:
+    pitch_nm: int
+    width_nm: dict[str, int]
+    length_nm: dict[str, int]
+    row_nm: dict[str, int]
+
+
+ROUTED_LAYOUTS = {
+    "energy": RoutedLayout(ENERGY_PITCH_NM, ENERGY_WIDTH_NM, {}, ENERGY_ROW_NM),
+    "timing": RoutedLayout(
+        2000,
+        {
+            "XTAIL": 2150, "XINP": 3800, "XINN": 3800, "XNL": 1200,
+            "XNR": 1200, "XPL": 550, "XPR": 550, "XRIP": 500,
+            "XRIN": 500, "XRON": 500, "XROP": 500,
+        },
+        {'XINP': 150, 'XINN': 150},
+        {'XPL': 10100, 'XPR': 10100, 'XRON': 9350, 'XROP': 9350},
+    ),
+}
 
 
 class Layout:
@@ -307,21 +330,22 @@ class Layout:
         return "\n".join(content) + "\n"
 
 
-def build(active_reach: int, *, energy: bool = False) -> Layout:
-    pitch = ENERGY_PITCH_NM if energy else BASELINE_PITCH_NM
+def build(active_reach: int, *, variant: str = "compact") -> Layout:
+    profile = ROUTED_LAYOUTS.get(variant)
+    pitch = profile.pitch_nm if profile else BASELINE_PITCH_NM
     devices = DEVICES
-    if energy:
+    if profile:
         devices = tuple(replace(device, x=device.x // BASELINE_PITCH_NM * pitch,
-                                y=ENERGY_ROW_NM.get(device.name, device.y), width=ENERGY_WIDTH_NM[device.name])
-                        for device in devices)
-    layout = Layout(active_reach, devices, clock_on_metal4=energy)
+                                y=profile.row_nm.get(device.name, device.y), width=profile.width_nm[device.name],
+                                length=profile.length_nm.get(device.name, device.length)) for device in devices)
+    layout = Layout(active_reach, devices, clock_on_metal4=profile is not None)
     well_edge = 5 * pitch + 2050
     layout.rect("nwell", -well_edge, 8000, well_edge, 14500)
     for device in devices:
         layout.transistor(device)
     for sign in (-1, 1):
         layout.tap("n", "vdd", sign * (5 * pitch + 1200), 13400)
-        if energy:
+        if profile:
             layout.tap("p", "vss", sign * 1250, -4150)
         else:
             layout.tap("p", "vss", sign * 1245, 4700)
@@ -334,10 +358,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "strongarm.mag")
     parser.add_argument("--preview", type=Path)
-    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="energy",
-                        help="select the energy ECO or one of the two baseline layouts")
+    parser.add_argument("--variant", choices=ACTIVE_REACH_NM, default="timing",
+                        help="select the timing ECO, previous energy ECO or a baseline layout")
     args = parser.parse_args()
-    layout = build(ACTIVE_REACH_NM[args.variant], energy=args.variant == "energy")
+    layout = build(ACTIVE_REACH_NM[args.variant], variant=args.variant)
     args.out.write_text(layout.magic(), encoding="ascii", newline="\n")
     if args.preview is not None:
         args.preview.write_text(layout.svg(), encoding="utf-8", newline="\n")

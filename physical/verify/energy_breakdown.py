@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split the archived supply-energy integral at the measured falling clock edge."""
+"""Measure clock-phase energy and output crossings from the archived waveforms."""
 
 from __future__ import annotations
 
@@ -29,15 +29,16 @@ def verified_input(root: Path, name: str, manifest: dict[str, str]) -> Path:
 
 
 def phase_energy(path: Path, row: dict) -> dict:
-    times, clock, supply_current = [], [], []
+    times, clock, supply_current, falling_output = [], [], [], []
+    output_name = "v(outn)" if row["dvin_mv"] > 0 else "v(outp)"
     with path.open(encoding="ascii") as stream:
         names = stream.readline().lower().split()
-        columns = [names.index(name) for name in ("time", "v(clk)", "i(vsup)")]
+        columns = [names.index(name) for name in ("time", "v(clk)", "i(vsup)", output_name)]
         for line in stream:
             fields = line.split()
             if not fields:
                 continue
-            for values, index in zip((times, clock, supply_current), columns):
+            for values, index in zip((times, clock, supply_current, falling_output), columns, strict=True):
                 values.append(float(fields[index]))
     if len(times) < 2 or any(b <= a for a, b in zip(times, times[1:])):
         raise ValueError(f"Incomplete or nonmonotonic trace: {row['run_id']}")
@@ -53,8 +54,17 @@ def phase_energy(path: Path, row: dict) -> dict:
     recharge = energy(trace, vdd, split, stop)
     if not isclose(evaluate + recharge, row["energy_fj"], rel_tol=1e-7, abs_tol=1e-5):
         raise ValueError(f"Phase integrals differ from the archived period energy: {row['run_id']}")
-    return {"evaluate_fj": evaluate, "recharge_fj": recharge,
-            "total_fj": row["energy_fj"], "clock_fall_ns": split * 1e9}
+    phases = {"evaluate_fj": evaluate, "recharge_fj": recharge,
+              "total_fj": row["energy_fj"], "clock_fall_ns": split * 1e9}
+    if row["delay_ps"] is not None:
+        rail_80 = crossing(times, falling_output, 0.8 * vdd, start, split, rising=False)
+        rail_50 = crossing(times, falling_output, 0.5 * vdd, start, split, rising=False)
+        if rail_80 is not None and rail_50 is not None and start <= rail_80 <= rail_50:
+            total = (rail_50 - start) * 1e12
+            if isclose(total, row["delay_ps"], rel_tol=1e-7, abs_tol=1e-5):
+                phases["clock_to_80_ps"] = (rail_80 - start) * 1e12
+                phases["output_80_to_50_ps"] = (rail_50 - rail_80) * 1e12
+    return phases
 
 
 def compare_archives(before: Path, after: Path) -> dict:

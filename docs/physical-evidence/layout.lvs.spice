@@ -2,15 +2,15 @@
 
 .subckt strongarm inp inn clk outp outn vdd vss
 X0 outp clk vdd vdd sky130_fd_pr__pfet_01v8 ad=0.1775 pd=1.71 as=0.1775 ps=1.71 w=0.5 l=0.15
-X1 outp outn vdd vdd sky130_fd_pr__pfet_01v8 ad=0.19525 pd=1.81 as=0.19525 ps=1.81 w=0.55 l=0.15
-X2 dinn inn tail vss sky130_fd_pr__nfet_01v8 ad=0.952 pd=6.28 as=0.952 ps=6.28 w=2.8 l=0.18
+X1 dinn inn tail vss sky130_fd_pr__nfet_01v8 ad=1.349 pd=8.31 as=1.349 ps=8.31 w=3.8 l=0.15
+X2 outp outn vdd vdd sky130_fd_pr__pfet_01v8 ad=0.19525 pd=1.81 as=0.19525 ps=1.81 w=0.55 l=0.15
 X3 vdd outp outn vdd sky130_fd_pr__pfet_01v8 ad=0.19525 pd=1.81 as=0.19525 ps=1.81 w=0.55 l=0.15
 X4 dinn clk vdd vdd sky130_fd_pr__pfet_01v8 ad=0.1775 pd=1.71 as=0.1775 ps=1.71 w=0.5 l=0.15
-X5 vdd clk dinp vdd sky130_fd_pr__pfet_01v8 ad=0.1775 pd=1.71 as=0.1775 ps=1.71 w=0.5 l=0.15
-X6 vdd clk outn vdd sky130_fd_pr__pfet_01v8 ad=0.1775 pd=1.71 as=0.1775 ps=1.71 w=0.5 l=0.15
-X7 dinp outp outn vss sky130_fd_pr__nfet_01v8 ad=0.426 pd=3.11 as=0.426 ps=3.11 w=1.2 l=0.15
-X8 outp outn dinn vss sky130_fd_pr__nfet_01v8 ad=0.426 pd=3.11 as=0.426 ps=3.11 w=1.2 l=0.15
-X9 tail inp dinp vss sky130_fd_pr__nfet_01v8 ad=0.952 pd=6.28 as=0.952 ps=6.28 w=2.8 l=0.18
-X10 vss clk tail vss sky130_fd_pr__nfet_01v8 ad=0.83425 pd=5.41 as=0.83425 ps=5.41 w=2.35 l=0.15
+X5 tail inp dinp vss sky130_fd_pr__nfet_01v8 ad=1.349 pd=8.31 as=1.349 ps=8.31 w=3.8 l=0.15
+X6 vdd clk dinp vdd sky130_fd_pr__pfet_01v8 ad=0.1775 pd=1.71 as=0.1775 ps=1.71 w=0.5 l=0.15
+X7 vdd clk outn vdd sky130_fd_pr__pfet_01v8 ad=0.1775 pd=1.71 as=0.1775 ps=1.71 w=0.5 l=0.15
+X8 dinp outp outn vss sky130_fd_pr__nfet_01v8 ad=0.426 pd=3.11 as=0.426 ps=3.11 w=1.2 l=0.15
+X9 outp outn dinn vss sky130_fd_pr__nfet_01v8 ad=0.426 pd=3.11 as=0.426 ps=3.11 w=1.2 l=0.15
+X10 vss clk tail vss sky130_fd_pr__nfet_01v8 ad=0.76325 pd=5.01 as=0.76325 ps=5.01 w=2.15 l=0.15
 .ends
 

@@ -86,9 +86,13 @@ def check_energy_breakdown(analysis: dict, old: dict, new: dict) -> None:
                     or not isclose(split["total_fj"], expected, rel_tol=1e-7)
                     or not isclose(split["evaluate_fj"] + split["recharge_fj"], expected, rel_tol=1e-7)):
                 raise ValueError(f"Mismatched phase energy for {row['id']} {phase}")
+            if "clock_to_80_ps" in split and not isclose(split["clock_to_80_ps"] + split["output_80_to_50_ps"],
+                                                          case["post"]["delay_ps"], rel_tol=1e-7):
+                raise ValueError(f"Mismatched output timing for {row['id']} {phase}")
 
 
-def publish(source: Path, docs: Path, initial: Path | None = None, breakdown: Path | None = None) -> None:
+def publish(source: Path, docs: Path, initial: Path | None = None, breakdown: Path | None = None,
+            focus: str | None = None) -> None:
     docs = docs.resolve()
     front = source_item(docs, "evidence/results.json")
     destination = docs / "physical-evidence"
@@ -116,7 +120,8 @@ def publish(source: Path, docs: Path, initial: Path | None = None, breakdown: Pa
         count += 1
     index = docs / "index.html"
     preview = docs / "index.physical-check.html"
-    render(json.loads(front.read_bytes()), front, preview, physical=(data, physical_json), baseline=baseline, analysis=analysis)
+    render(json.loads(front.read_bytes()), front, preview, physical=(data, physical_json), baseline=baseline,
+           analysis=analysis, focus=focus)
     links = ReportLinks()
     links.feed(preview.read_text(encoding="utf-8"))
     for path in links.local_files:
@@ -131,9 +136,10 @@ def main() -> int:
     parser.add_argument("--docs", required=True, type=Path, help="existing front-end workbench docs directory")
     parser.add_argument("--baseline", type=Path, help="optional initial layout result directory")
     parser.add_argument("--energy-breakdown", type=Path, help="measured phase energy comparison JSON")
+    parser.add_argument("--focus", choices=("ss-n", "ff-n"), help="initial physical waveform and comparison focus")
     args = parser.parse_args()
     try:
-        publish(args.source, args.docs, args.baseline, args.energy_breakdown)
+        publish(args.source, args.docs, args.baseline, args.energy_breakdown, args.focus)
     except (OSError, TypeError, ValueError, KeyError) as error:
         print(f"PHYSICAL_PUBLICATION_ERROR: {error}", file=sys.stderr)
         return 1

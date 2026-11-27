@@ -7,7 +7,7 @@ VSUP vdd 0 1.89
 VINP inp 0 0.955
 VINN inn 0 0.945
 VCLK clk 0 PULSE(0 1.89 5n 100p 100p 8n 20n)
-Xcmp inp inn clk outp outn vdd 0 strongarm win=4 wtail=4.5 wdelta=0
+Xcmp inp inn clk outp outn vdd 0 strongarm win=2.8 wtail=2.35 wdelta=0
 CLOADP outp 0 20f
 CLOADN outn 0 20f
 .tran 20p 46n 0 20p

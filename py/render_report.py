@@ -867,20 +867,62 @@ def paired_waveform(pre: dict, post: dict, row: dict, previous_post: dict | None
         dash = ' stroke-dasharray="4 3"' if time == 0 else ""
         marks.append(f'<path d="M{tick:.2f} {top} V{bottom}" stroke="#b8cbd1"{dash}/>')
         marks.append(f'<text x="{tick:.2f}" y="{bottom+20}" text-anchor="middle">{readable_number(time, 0)}</text>')
-    for samples, (_, color, dash, _) in zip(traces, series, strict=True):
+    for samples, (record, color, dash, label) in zip(traces, series, strict=True):
         times, values = zip(*samples)
         points = " ".join(f"{x(time):.2f},{y(value):.2f}" for time, value in plot_samples(times, values))
         marks.append(f'<polyline class="trace" stroke="{color}" stroke-width="2"{dash} points="{points}"/>')
+        crossing = record.get("decision_cross_ns")
+        if crossing is not None:
+            delay = 1000 * (crossing - record["clock_cross_ns"])
+            if first <= delay <= last:
+                marks.append(f'<circle cx="{x(delay):.2f}" cy="{y(vdd / 2):.2f}" r="3" fill="{color}">'
+                             f'<title>{label} {delay:.2f} ps</title></circle>')
     caption = f"ΔVIN {row['dvin_mv']:+g} mV · {signal.upper()}"
-    legend = "".join(f'<span><i class="{"dashed" if dash else ""}" style="--color:{color}"></i>{label}</span>'
-                     for _, color, dash, label in series)
+    legend = []
+    for record, color, dash, label in series:
+        crossing = record.get("decision_cross_ns")
+        delay = f' · {(crossing - record["clock_cross_ns"]) * 1000:.2f} ps' if crossing is not None else ""
+        legend.append(f'<span><i class="{"dashed" if dash else ""}" style="--color:{color}"></i>{label}{delay}</span>')
     aria = "、".join(label for _, _, _, label in series)
     return (f'<figure class="figure"><figcaption>{esc(caption)}</figcaption>'
             f'<div class="plot-wrap" tabindex="0" role="region" aria-label="{esc(caption)}前后仿真波形">'
             f'<svg class="plot" viewBox="0 0 {width} 208" role="img" aria-label="{aria}">'
             f'{"".join(marks)}<text x="14" y="14">V</text>'
             f'<text x="{(left+right)/2:.0f}" y="201" text-anchor="middle">相对 CLK 50% 的时间 (ps)</text></svg></div>'
-            f'<div class="chart-key">{legend}</div></figure>')
+            f'<div class="chart-key">{"".join(legend)}</div></figure>')
+
+
+def timing_and_energy(data: dict, source: Path, baseline: tuple[dict, Path], output: Path) -> str:
+    old_data, old_source = baseline
+    old_cases = {row["id"]: row["post"] for row in old_data["comparisons"]}
+    new_cases = {row["id"]: row["post"] for row in data["comparisons"]}
+    rows = []
+    for case_id, name, metric in (("ss-n", "SS · −10 mV 延迟 (ps)", "delay_ps"),
+                                  ("ff-p", "FF · +10 mV 能量 (fJ)", "energy_fj"),
+                                  ("ff-n", "FF · −10 mV 能量 (fJ)", "energy_fj")):
+        if case_id not in old_cases or case_id not in new_cases:
+            continue
+        prior = old_cases[case_id]
+        current = new_cases[case_id]
+        values = (prior.get(metric), current.get(metric))
+        numbers = [cell(f"{number:.2f}" if number is not None else "—") for number in values]
+        old_log = artifact_link("优化前", prior["log_url"], old_source, output) if prior.get("log_url") else ""
+        new_log = artifact_link("优化后", current["log_url"], source, output) if current.get("log_url") else ""
+        rows.append(("", [cell(name), *numbers, cell(result(current.get("outcome"))),
+                          cell(f'<div class="evidence-links">{old_log}{new_log}</div>')]))
+    return table(["测量项", "优化前", "优化后", "本版结果", "仿真日志"], rows, "慢角延迟与快角能量") if rows else ""
+
+
+def output_timing_note(analysis: tuple[dict, Path] | None) -> str:
+    if not analysis:
+        return ""
+    for row in analysis[0]["rows"]:
+        if row["id"] == "ss-n" and all("output_80_to_50_ps" in row[side] for side in ("before", "after")):
+            before, after = row["before"], row["after"]
+            return ('<p class="muted">SS −10 mV 下，CLK 过半到 OUTP 降至 80% VDD 的时间由 '
+                    f'{before["clock_to_80_ps"]:.2f} 变为 {after["clock_to_80_ps"]:.2f} ps。OUTP 从 80% '
+                    f'降到 50% VDD 的时间由 {before["output_80_to_50_ps"]:.2f} 变为 {after["output_80_to_50_ps"]:.2f} ps。</p>')
+    return ""
 
 
 def layout_iteration(data: dict, baseline: tuple[dict, Path] | None, output: Path) -> str:
@@ -905,7 +947,7 @@ def layout_iteration(data: dict, baseline: tuple[dict, Path] | None, output: Pat
             f'<div class="evidence-links">{artifact_link("优化前的检查及测量数据", path.name, path, output)}</div></details>')
 
 
-def energy_section(analysis: tuple[dict, Path] | None, output: Path) -> str:
+def energy_section(analysis: tuple[dict, Path] | None, output: Path, *, expanded: bool = True) -> str:
     if not analysis:
         return ""
     data, source = analysis
@@ -919,14 +961,15 @@ def energy_section(analysis: tuple[dict, Path] | None, output: Path) -> str:
         rows.append(("", [cell(f'{row["dvin_mv"]:+g} mV'), *(cell(f"{value:.2f}") for value in values)]))
     headers = ["FF 输入差分", "评估段 · 优化前 (fJ)", "评估段 · 优化后 (fJ)", "预充段 · 优化前 (fJ)", "预充段 · 优化后 (fJ)",
                "每周期优化前 (fJ)", "每周期优化后 (fJ)"]
-    return ('<details open><summary>FF 能量按时钟阶段分解</summary>'
+    open_attr = " open" if expanded else ""
+    return (f'<details{open_attr}><summary>FF 能量按时钟阶段分解</summary>'
             '<p class="muted">以 CLK 下降穿过 VDD/2 为界，将一个完整周期的核心供电能量拆成评估与预充两段。</p>'
             f'{table(headers, rows, "FF 能量分解")}'
             f'<div class="evidence-links">{artifact_link("各工况分段积分数据", source.name, source, output)}</div></details>')
 
 
 def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dict, Path] | None = None,
-                     analysis: tuple[dict, Path] | None = None) -> str:
+                     analysis: tuple[dict, Path] | None = None, focus: str | None = None) -> str:
     case_rows = data.get("comparisons", [])
     layout = data.get("layout", {})
     drc, lvs, pex = (data.get(key, {}) for key in ("drc", "lvs", "pex"))
@@ -948,6 +991,7 @@ def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dic
     old_case_by_id = {row["id"]: row for row in old_data.get("comparisons", [])}
     old_wave_by_id = {wave["id"]: wave for wave in old_data.get("waveforms", [])}
     figures, options = [], []
+    selection = focus or ("ff-n" if analysis else None)
     for row in case_rows:
         pre, post = row["pre"], row["post"]
         difference = []
@@ -963,7 +1007,7 @@ def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dic
                           cell(f'<div class="evidence-links">{run_links}</div>')]))
         if pre["run_id"] in wave_by_id and post["run_id"] in wave_by_id:
             key = f"physical-wave-{len(figures)}"
-            selected = " selected" if analysis and row["id"] == "ff-n" else ""
+            selected = " selected" if row["id"] == selection else ""
             options.append(f'<option value="{key}"{selected}>{esc(scope)}</option>')
             old_post = old_case_by_id.get(row["id"], {}).get("post", {})
             old_wave = old_wave_by_id.get(old_post.get("run_id"))
@@ -991,13 +1035,16 @@ def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dic
             conditions.append(f"{label} {readable_number(next(iter(values)))} {unit}")
     scope = " · ".join(condition for condition in conditions if condition)
     note = f'<p class="muted">{esc(scope)}</p>' if scope else ""
+    timing = timing_and_energy(data, source, baseline, output) if baseline and focus == "ss-n" else ""
+    timing_note = output_timing_note(analysis) if timing else ""
     return (f'<section class="block" id="physical"><h2>版图与后仿真</h2>{note}'
-            f'{energy_section(analysis, output)}{layout_iteration(data, baseline, output)}{waveforms}'
+            f'{timing}{timing_note}{energy_section(analysis, output, expanded=not timing)}{layout_iteration(data, baseline, output)}{waveforms}'
             f'<div class="evidence-links">{layout_links}</div>{checklist}{preview}{comparison}</section>')
 
 
 def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path] | None = None,
-           baseline: tuple[dict, Path] | None = None, analysis: tuple[dict, Path] | None = None) -> None:
+           baseline: tuple[dict, Path] | None = None, analysis: tuple[dict, Path] | None = None,
+           focus: str | None = None) -> None:
     if source.resolve() == output.resolve():
         raise ValueError("The report HTML must be written to a different path from the source JSON")
     project = data["project"]
@@ -1006,7 +1053,7 @@ def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path
     sections = [
         ("summary", "摘要", overview(data.get("summary", {}), data.get("config", {}))),
         ("schematic", "电路", schematic_section(data.get("artifacts", []), data.get("summary", {}), source, output)),
-        ("physical", "版图与后仿真", physical_section(*physical, output, baseline, analysis) if physical else ""),
+        ("physical", "版图与后仿真", physical_section(*physical, output, baseline, analysis, focus) if physical else ""),
         ("waves", "波形", waveform_section(data.get("waveforms", []), source, output)),
         ("pvt", "PVT", pvt_section(data.get("pvt", []), data.get("config", {}), data.get("headroom", []), source, output)),
         ("sizing", "尺寸", sizing_section(data.get("sizing", []))),
@@ -1055,6 +1102,7 @@ def main() -> None:
     parser.add_argument("--physical", type=Path, help="physical verification and post-layout results JSON")
     parser.add_argument("--physical-baseline", type=Path, help="initial layout post-simulation results JSON")
     parser.add_argument("--energy-breakdown", type=Path, help="paired extracted energy by clock phase")
+    parser.add_argument("--focus", choices=("ss-n", "ff-n"), help="initial physical waveform and comparison focus")
     args = parser.parse_args()
     source = args.data.resolve()
     output = args.out.resolve() if args.out else source.with_name("report.html")
@@ -1062,7 +1110,7 @@ def main() -> None:
     physical = (json.loads(args.physical.read_text(encoding="utf-8-sig")), args.physical.resolve()) if args.physical else None
     baseline = (json.loads(args.physical_baseline.read_text(encoding="utf-8-sig")), args.physical_baseline.resolve()) if args.physical_baseline else None
     analysis = (json.loads(args.energy_breakdown.read_text(encoding="utf-8-sig")), args.energy_breakdown.resolve()) if args.energy_breakdown else None
-    render(data, source, output, physical=physical, baseline=baseline, analysis=analysis)
+    render(data, source, output, physical=physical, baseline=baseline, analysis=analysis, focus=args.focus)
     print(output)
 
 
