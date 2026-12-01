@@ -1351,6 +1351,50 @@ def physical_section(data: dict, source: Path, output: Path, baseline: tuple[dic
             f'<div class="evidence-links">{layout_links}</div>{checklist}{preview}{comparison}</section>')
 
 
+def engineering_section(data: dict, source: Path, output: Path) -> str:
+    repository = "https://github.com/jiangzheyi1234-star/sky130-strongarm-comparator/blob/main/docs/engineering/"
+    handoff = artifact_link("版图交接单 · A4 PDF", "../layout-handoff.pdf", source, output)
+    qualification = [row for row in data["runs"] if row["purpose"] == "qualification"]
+    slowest = max(qualification, key=lambda row: row["delay_ps"])
+    highest = max(qualification, key=lambda row: row["energy_fj"])
+    grade = data["qualification"]
+    limit = readable_number(data["limits"]["energy_fj"])
+    witness_id = data["diagnostic_run_id"]
+    anchor = f"bench-{witness_id}"
+    tt = sorted((row for row in data["runs"] if row["corner"] == "tt"), key=lambda row: row["dvin_mv"])
+    index = next(i for i, row in enumerate(tt) if row["run_id"] == witness_id)
+    witness = tt[index]
+    rows = []
+    for row in tt[index - 1:index + 2]:
+        actions = links(row, source, output, (("log_url", "日志"),))
+        if row is witness:
+            actions += f'<a href="#{esc(anchor)}-wave">波形</a>'
+        difference = f'{row["dvin_mv"]:+g}' if row["dvin_mv"] else "0"
+        energies = [cell(f'{row[key]:.2f}') for key in ("evaluation_energy_fj", "reset_energy_fj", "energy_fj")]
+        rows.append(("", [cell(difference), *energies, cell(result(row["outcome"])),
+                          cell(f'<div class="evidence-links">{actions}</div>')]))
+    measurements = table(["输入差分 (mV)", "评估 (fJ)", "预充 (fJ)", "周期 (fJ)", "结果", "证据"],
+                         rows, "TT 零差分点与相邻点")
+    json_link = artifact_link("17 点数据 JSON", "bench.json", source, output)
+    csv_link = artifact_link("CSV", "bench.csv", source, output)
+    raw = links(witness, source, output, (("trace_url", "原始采样（含供电电流）"),))
+    wave = waveform(data["diagnostic_waveform"], source, output)
+    return ('<section class="block" id="engineering"><h2>设计交付与首硅预演</h2>'
+            f'<div class="evidence-links"><a href="{repository}design-calculations.md">设计推算</a>{handoff}'
+            f'<a href="{repository}first-silicon-test-plan.md">首硅测试方案</a></div>'
+            '<p class="muted">冻结 PEX 核心 · ngspice 47 · 理想激励和负载</p>'
+            f'<p>±10 mV 标准点 <strong>{grade["passed"]}/{grade["total"]} 通过</strong>。'
+            f'最慢 <strong>{slowest["delay_ps"]:.2f} ps</strong>（{slowest["corner"].upper()}），'
+            f'最高 <strong>{highest["energy_fj"]:.2f} fJ</strong>（{highest["corner"].upper()}）。</p>'
+            f'<h3 id="{esc(anchor)}">TT 零差分 · {witness["energy_fj"]:.2f} fJ</h3>'
+            f'<p class="muted">0 mV 为额外诊断点。超过 {limit} fJ 的增量主要出现在时钟高电平的评估相。'
+            '分段以 CLK 的 50% 交点为界。</p>'
+            f'{measurements}<figure class="figure" id="{esc(anchor)}-wave">'
+            '<figcaption>TT · 0 mV 瞬态波形 · CLK 上升沿过半为 0 ns</figcaption>'
+            f'{wave}<div class="evidence-links">{raw}</div></figure>'
+            f'<div class="evidence-links">{json_link}{csv_link}</div></section>')
+
+
 def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path] | None = None,
            baseline: tuple[dict, Path] | None = None, analysis: tuple[dict, Path] | None = None,
            focus: str | None = None, validation: tuple[dict, Path] | None = None) -> None:
@@ -1359,8 +1403,11 @@ def render(data: dict, source: Path, output: Path, *, physical: tuple[dict, Path
     project = data["project"]
     title = esc(project["title"])
     topology = f'<p>{esc(project["topology"])}</p>' if project.get("topology") else ""
+    engineering = output.parent / "engineering/bench/bench.json"
     sections = [
         ("summary", "摘要", overview(data.get("summary", {}), data.get("config", {}))),
+        ("engineering", "设计交付", engineering_section(json.loads(engineering.read_bytes()), engineering, output)
+         if engineering.is_file() else ""),
         ("schematic", "电路", schematic_section(data.get("artifacts", []), data.get("summary", {}), source, output)),
         ("physical", "版图与后仿真", physical_section(*physical, output, baseline, analysis, focus) if physical else ""),
         ("post-layout", "后仿 PVT / 失配", final_characterization(*validation, output) if validation else ""),

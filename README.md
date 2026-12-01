@@ -5,6 +5,7 @@
 - [在线仿真报告](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/) 可选择波形、查看 PVT 结果、比较尺寸并查看失配分布。克隆后也可离线打开 `docs/index.html`。
 - [版图与后仿真](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#physical) 可查看 GDS、DRC/LVS、RC 网表和共用时间轴的前后仿真波形。
 - [最终版 PVT 与失配](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#post-layout) 对照两版实际 RC 后仿，按工况、原 seed 和独立 seed 查看日志、激励与波形。
+- [设计交付与首硅预演](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#engineering) 汇总理论对照、版图交接和冻结 PEX 的测点结果。
 - [电路与测量说明](docs/design.md) 说明拓扑、工作阶段、尺寸选择和测量定义。
 - [晶体管级原理图](docs/strongarm-schematic.svg) 和 [SPICE 网表](spice/strongarm.sp) 对应 11 只 MOS 的各端子连接。
 - [锁定工具链](toolchain.lock.json) 记录 ngspice、open_pdks 版本、下载源和 SHA-256。
@@ -38,6 +39,14 @@
 **54/54 组 PVT 后仿**达到判决、时序和能量门限。最慢点是 SS、1.62 V、85 °C、+10 mV。源版图与 GDS 回读均为 **0 处 DRC 违规**，Netgen LVS 唯一匹配 11 个器件、10 个网络和 7 个端口。分布式 PEX 含 165 个电阻及 120 个非零电容。
 
 历史 64 个 seed 已参与本轮筛选，复跑时逐字节核对了上版的 128 条归档波形。新批的 64 个 seed 在两版 PEX 冻结后执行。工作台可查判决、能量超限、逐点日志与波形。 [历史批次与 TT 能耗](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#retest) · [独立新样本](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#holdout) · [版图与复跑方法](physical/README.md)
+
+## 设计交付
+
+- [理论推算与波形对照](docs/engineering/design-calculations.md) 汇总放电和再生阶段的模型、估算输入、前后仿测量与误差。
+- [版图交接单](docs/engineering/layout-handoff.md) 汇总器件匹配、差分走线、时钟耦合和 PEX 验收。 [一页 A4 PDF](docs/engineering/layout-handoff.pdf)
+- [首硅测试方案与 PEX 预演](docs/engineering/first-silicon-test-plan.md) 包含夹具条件、上电步骤、判决和时序／能量口径，以及从测量到波形排查的顺序。
+
+冻结 PEX 预演的六个 ±10 mV 标准点全部通过。TT 零差分诊断点达到 **267.29 fJ**，相对于相邻 ±0.25 mV 测点多出的约 25 fJ 集中在评估相。 [诊断记录](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#bench-offset-06) · [在线波形](https://jiangzheyi1234-star.github.io/sky130-strongarm-comparator/#bench-offset-06-wave)
 
 ## 复跑
 
